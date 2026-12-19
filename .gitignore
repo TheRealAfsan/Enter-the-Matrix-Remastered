@@ -1,0 +1,30 @@
+# Only our own source, scripts and notes are tracked.
+# Game data, recompiled game code, disassembly, dumps and captures never are.
+/*
+!/.gitignore
+!/BUGS.md
+!/PLAN.md
+!/game/
+!/scripts/
+!/research/
+
+/game/*.log
+/research/*
+!/research/*.md
+!/research/camera_tools/
+!/research/evidence/
+/research/evidence/*
+!/research/evidence/REPORT.md
+
+__pycache__/
+*.pyc
+*.exe
+*.dll
+*.obj
+*.pdb
+*.dmp
+*.trace
+*.xbx
+*.xbe
+*.zip
+*.user_bak
