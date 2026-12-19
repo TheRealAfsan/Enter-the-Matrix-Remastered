@@ -19,6 +19,7 @@
 #include <backends/imgui_impl_win32.h>
 
 #include "app/app.h"
+#include "app/game_setup.h"
 #include "core/input.h"
 #include "core/log.h"
 #include "gpu/backend.h"
@@ -304,6 +305,11 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     if (in_game_launcher) log += "-launcher";
     logx::Init((app::ExeDir() / "logs").string(), log, relaunched);
     app::Load();
+    if (std::wcsstr(GetCommandLineW(), L"--prepare")) {  // LOCAL (ETM): RecompLauncher Easy Setup; ends at once, without the game's normal shutdown
+        const int code = app::setup::RunPrepare();
+        TerminateProcess(GetCurrentProcess(), UINT(code));
+        return code;
+    }
     if (in_game_launcher) {  // LOCAL (ETM): F1 in game: only the launcher, over the running game
         app::RunLauncher();
         return 0;

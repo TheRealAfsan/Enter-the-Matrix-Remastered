@@ -37,6 +37,7 @@ void Cancel();                                   // asks; busy goes false when i
 void Stop();                                     // cancels and waits
 void Reset();                                    // forgets the last run's result
 Snapshot Get();
+int RunPrepare();  // RecompLauncher Easy Setup: --prepare --game <disc>, no window; 0 = ready
 
 }  // namespace setup
 }  // namespace app

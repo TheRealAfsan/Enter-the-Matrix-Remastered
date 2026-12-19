@@ -237,3 +237,63 @@ Snapshot Get() {
 }
 
 }  // namespace app::setup
+
+// LOCAL (ETM): RecompLauncher's Easy Setup step: "EnterTheMatrix.exe --prepare --game <disc>", no window. Prints
+// "progress <0..1> <text>" lines (UTF-8) and exits 0 when ready. A wrong disc: "wrong-input game <reason>", exit 1.
+namespace app::setup {
+namespace {
+void Say(const std::string& line) {
+    HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+    if (!out || out == INVALID_HANDLE_VALUE) return;
+    std::string s = line + "\n";
+    DWORD written = 0;
+    WriteFile(out, s.data(), DWORD(s.size()), &written, nullptr);
+}
+std::wstring GameArgument() {
+    const wchar_t* at = std::wcsstr(GetCommandLineW(), L"--game");
+    if (!at) return {};
+    at += 6;
+    if (*at == L'=') at++;
+    while (*at == L' ') at++;
+    const wchar_t end = *at == L'"' ? (at++, L'"') : L' ';
+    std::wstring path;
+    while (*at && *at != end) path += *at++;
+    return path;
+}
+}  // namespace
+
+int RunPrepare() {
+    const std::wstring game = GameArgument();
+    if (game.empty()) {
+        Say("The setup step was not given the game file.");
+        return 1;
+    }
+    Choose(fs::path(game));
+    Snapshot s;
+    float shown = -1;
+    std::string last;
+    for (int i = 0, started = 0;; i++) {
+        Sleep(200);
+        s = Get();
+        if (s.busy) started = 1;
+        else if (started || i > 25) break;
+        const Line& run = s.integrity.mark == Mark::Running ? s.integrity : s.prepare.mark == Mark::Running ? s.prepare : s.file;
+        const float f = 0.05f + 0.55f * s.integrity.fraction + 0.40f * s.prepare.fraction;
+        if (f - shown >= 0.01f || run.text != last) {
+            shown = f;
+            last = run.text;
+            char buf[32];
+            std::snprintf(buf, sizeof(buf), "progress %.2f ", std::min(f, 0.99f));
+            Say(buf + (run.text.empty() ? std::string("Working") : run.text));
+        }
+    }
+    Stop();  // the worker has finished; join it before the program ends
+    if (s.ready) {
+        Say("progress 1 Ready");
+        return 0;
+    }
+    if (s.file.mark == Mark::Failed) Say("wrong-input game " + s.file.text);
+    else Say(s.integrity.mark == Mark::Failed ? s.integrity.text : s.prepare.text);
+    return 1;
+}
+}  // namespace app::setup
