@@ -3,18 +3,15 @@
 /*
 !/.gitignore
 !/BUGS.md
-!/PLAN.md
+!/README.md
+!/LICENSE
+!/docs/
 !/game/
 !/scripts/
-!/research/
 
 /game/*.log
 /research/*
-!/research/*.md
-!/research/camera_tools/
-!/research/evidence/
 /research/evidence/*
-!/research/evidence/REPORT.md
 
 __pycache__/
 *.pyc
