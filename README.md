@@ -337,6 +337,15 @@ Leave the .iso where it is afterwards, because the game reads from it. If you mo
 
 ---
 
+## Community builds
+
+These are made by other people. **We have not built or tested them**, so please report problems to their authors.
+
+- **Linux:** a build by [LeFinnaBust](https://github.com/LeFinnaBust/Enter-the-Linux-Remastered/releases). Players also report that the Windows build runs on Steam Deck through Proton, but we haven't tested that ourselves.
+- **iPhone, iPad and Mac:** a port by [AdamGoodApp](https://github.com/AdamGoodApp/Enter-the-Matrix-Remastered). It is build-it-yourself with Xcode. A copy of his work, with his name on every commit, is on the [`apple-community-port` branch](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/tree/apple-community-port). It is separate from the Windows version.
+
+Thanks to jeremybris for the fix that lets discs without the media patch work (pull request #3).
+
 ## Building from source
 
 Needs Visual Studio 2022 (Desktop development with C++), CMake and the LLVM tools. Run `game\build.bat`. The game's code is translated from your own disc on your PC; none of it is stored here.
