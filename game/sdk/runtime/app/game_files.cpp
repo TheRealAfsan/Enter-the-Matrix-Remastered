@@ -9,6 +9,8 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <cctype>
+#include <cstdio>
 #include <cstring>
 #include <cwctype>
 #include <fstream>
@@ -53,6 +55,30 @@ bool ReadHostFile(const fs::path& path, std::vector<uint8_t>& out) {
     if (!f) return false;
     out.assign(std::istreambuf_iterator<char>(f), {});
     return true;
+}
+
+// The media patch of extract-xiso and the tools that follow it: writing an image, they turn the jge after the xbe's
+// media check into a jmp (7D -> EB), so the game also starts from a burned disc. A disc copied without it has the
+// same xbe but for that byte. False when the xbe has no such check.
+bool MediaPatch(std::vector<uint8_t>& xbe) {
+    static const uint8_t kCheck[] = {0xE8, 0xCA, 0xFD, 0xFF, 0xFF, 0x85, 0xC0, 0x7D};
+    bool found = false;
+    for (auto at = xbe.begin();; at += sizeof kCheck) {
+        at = std::search(at, xbe.end(), std::begin(kCheck), std::end(kCheck));
+        if (at == xbe.end()) return found;
+        at[sizeof kCheck - 1] = 0xEB;
+        found = true;
+    }
+}
+
+// An xbe this executable does not run as it is on the disc, but does with the media patch, is given the patch: the
+// build was made from a patched copy and this one is the disc's own. Everything after reads the same bytes then.
+void Settle(std::vector<uint8_t>& xbe) {
+    if (Runs(Sha1(xbe))) return;
+    std::vector<uint8_t> patched = xbe;
+    if (!MediaPatch(patched) || !Runs(Sha1(patched))) return;
+    LOGR("Game: %s is the disc's own copy, used with the media patch this build was made from", IMAGE_XBE);
+    xbe = std::move(patched);
 }
 
 }  // namespace
@@ -112,10 +138,23 @@ fs::path GameFolderOf(const fs::path& path) {
 
 bool ReadGame(const fs::path& path, GameFiles& game) {
     game.dir = GameFolderOf(path);
-    if (IsGameFolder(path)) return ReadHostFile(game.dir / IMAGE_XBE, game.xbe);
     kernel::Disc disc;
     std::string error;
-    return disc.Open(path, error) && disc.Load(IMAGE_XBE, game.xbe);
+    if (IsGameFolder(path) ? !ReadHostFile(game.dir / IMAGE_XBE, game.xbe) : !(disc.Open(path, error) && disc.Load(IMAGE_XBE, game.xbe)))
+        return false;
+    Settle(game.xbe);
+    return true;
+}
+
+bool GameXbeIs(const fs::path& path, std::string_view file, uint64_t sha_head) {
+    if (file.size() != std::strlen(IMAGE_XBE) ||
+        !std::equal(file.begin(), file.end(), IMAGE_XBE, [](char a, char b) { return std::tolower(uint8_t(a)) == std::tolower(uint8_t(b)); }))
+        return false;
+    GameFiles game;
+    if (!ReadGame(path, game)) return false;
+    char head[17];
+    std::snprintf(head, sizeof head, "%016llx", static_cast<unsigned long long>(sha_head));
+    return Sha1(game.xbe).compare(0, 16, head) == 0;
 }
 
 // why an image is no Xbox disc, by what it is instead
@@ -228,6 +267,7 @@ bool FindGame(GameFiles& game) {
     std::unique_ptr<kernel::Disc> other_disc;
     fs::path other_name;
     auto consider = [&](const fs::path& name, std::vector<uint8_t> xbe, std::unique_ptr<kernel::Disc> disc, fs::path dir) {
+        Settle(xbe);
         std::string sha = Sha1(xbe);
         bool match = Runs(sha);
         LOGR("Game: %s in %s, sha1 %s%s", IMAGE_XBE, name.string().c_str(), sha.c_str(), match ? "" : ", another release");
