@@ -303,7 +303,8 @@ Reporting a bug? Tell me the level, the character, what you were doing and your 
 # 📀 What you need
 
 - Windows 64-bit, and a graphics card with Direct3D 12 for the full experience
-- **Your own copy of Enter the Matrix for the original Xbox, USA version (Rev 1)**, as an **xiso** disc image (a `.xiso.iso` file, about 5.2 GB). A regular .iso of a different size will not work
+- **Your own copy of Enter the Matrix for the original Xbox, USA version (Rev 1)**, as an **xiso** disc image (a `.xiso.iso` file, about 5.2 GB). A regular .iso of a different size will not work.
+  - To check yours: it should be **5,183,766,528 bytes** and have this SHA-1: `b0c5a9feebef7268e97ba7a32a2b3723785be690`. In PowerShell: `Get-FileHash "C:\path\to\your.xiso.iso" -Algorithm SHA1`
 
 PS2, GameCube, PC and other Xbox regions won't work. No game files are included and I can't help you find them. This is a fan project, not connected to the game's owners.
 
@@ -320,7 +321,7 @@ Afsan
 
 1. Download the port and unzip it into its own folder. Don't run it from inside the zip.
 2. Open `EnterTheMatrix.exe`. Windows may warn you because it's a new program.
-3. Choose **LOAD GAME FILE**, then **CHOOSE ISO**, and pick your Xbox **xiso** (`.xiso.iso`, about 5.2 GB).
+3. Choose **LOAD GAME FILE**, then **CHOOSE ISO**, and pick your Xbox **xiso** (`.xiso.iso`, about 5.2 GB). If it is refused, check its size and SHA-1 against the ones in "What you need" above.
 4. Wait for the three green ticks: game file, file integrity, prepare the game. This took about half a minute on my PC (9800X3D) and will be longer on slower ones. You only do it again after an update.
 5. Pick a look: Original, Remastered or Ultra.
 6. Press **PLAY**. In the game, H shows the shortcuts and F1 brings the launcher back.
