@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -110,7 +111,10 @@ struct GameProbe {
 };
 bool IsGameFolder(const std::filesystem::path& path);                     // an extracted copy, not an image
 std::filesystem::path GameFolderOf(const std::filesystem::path& path);
-bool ReadGame(const std::filesystem::path& path, GameFiles& game);        // its xbe, whichever release
+// its xbe, whichever release; the disc's own copy of the xbe this build was made from comes back with the media patch
+bool ReadGame(const std::filesystem::path& path, GameFiles& game);
+// `file` (a path on the disc) is the xbe, and ReadGame's copy of it starts its SHA-1 with these 8 bytes
+bool GameXbeIs(const std::filesystem::path& path, std::string_view file, uint64_t sha_head);
 std::string PathText(const std::filesystem::path& path);                  // UTF-8
 GameProbe CheckGamePath(const std::filesystem::path& path);  // one image, folder or default.xbe
 GameProbe ProbeGame();                                       // what would start now

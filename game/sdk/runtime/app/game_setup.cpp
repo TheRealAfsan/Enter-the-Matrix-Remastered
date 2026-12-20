@@ -132,7 +132,8 @@ bool Integrity(const fs::path& path) {
                 "Checking file " + Count(i + 1) + " of " + Count(kDiscFileCount) + (bad ? ", " + Count(bad) + " bad so far" : ""),
                 float(double(done + at) / double(total)));
         }
-        if (!wrong && sha.End() != want.sha) wrong = "damaged";
+        // the xbe is also right as the disc's own copy, without the media patch this build's xbe has
+        if (!wrong && sha.End() != want.sha && !GameXbeIs(path, want.path, want.sha)) wrong = "damaged";
         done += want.size;
         if (wrong) {
             LOGW("game setup: %s is %s", want.path, wrong);
