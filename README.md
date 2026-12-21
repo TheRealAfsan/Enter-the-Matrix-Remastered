@@ -1,4 +1,4 @@
-# Enter the Matrix Remastered 2003 v1.0 is out!
+# Enter the Matrix Remastered 2003 v1.0.2 is out!
 
 **Native PC: Ultrawide, 360 fps, full 360° camera, 7000+ HD textures, new shadow system, DualSense support, Quick Saves/Loads, 48 achievements, fixed the original game and much more!**
 
@@ -217,11 +217,12 @@ Shaders are saved as you play, so there are fewer hitches the second time round.
 
 # 📦 Downloads
 
-Both are on the [Releases page](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/releases/tag/v1.0).
+Everything is on the [Releases page](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/releases). The newest port is v1.0.2; the HD files are on the v1.0 and v1.0.1 pages. Patch notes for every version are in [CHANGELOG.md](CHANGELOG.md).
 
 | File | What it is | Size |
 |---|---|---|
 | Enter the Matrix Remastered | The port and launcher. You need this one. | about 86 MB |
+| HD Pack Fix 1 | Optional, needs the HD Texture Pack. Cleaned fonts, HUD and small icons. Unzip over the HD pack. | 694 MB |
 | HD Texture Pack | Optional. 7,667 textures, about 5 GB once unpacked. Comes in 3 parts because GitHub limits each file to 2 GB. | about 1.6 GB per part, 3 parts |
 
 # 🤔 There's another port on Recomp Launcher, so why this one?
