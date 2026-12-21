@@ -109,11 +109,18 @@ F6 swaps between Original, Remastered and Ultra while you play, so you can compa
 
 It covers the menus and driving as well.
 
+On a controller you also pick a **control scheme** (Controls page):
+
+- **Original**: the console's controls, untouched
+- **Modern 1**: right trigger fires, the left stick sidesteps, the right stick turns and looks (from [enter-the-matrix-recomp](https://github.com/jeremybris/enter-the-matrix-recomp))
+- **Modern 2**: the free camera and camera-relative movement described above (the default)
+
 ## Full controller support
 
 - DualSense, DualSense Edge and Xbox controllers, with the right button names and icons on screen
 - The DualSense light bar shows your health, from green to red
 - Rumble strength, and optional adaptive triggers
+- A short rumble for each shot you fire, in every control scheme
 - Edge back paddles
 - Dead zones for both sticks, if yours drift
 - Steadier aiming and lock-on options
@@ -131,7 +138,9 @@ The whole thing works from the controller, with music and a little vibration as 
 
 The part I'm most pleased with is loading the game. It tells you exactly which disc you need, checks all 2,140 files on it, then prepares the game, each with its own progress bar. If one file is damaged, it tells you which one. If you give it the PS2 version, it says so.
 
-Press F1 while playing and the launcher opens over the game. Change what you want, close it and carry on.
+Press F1 while playing and the launcher opens over the game. Change what you want, close it and carry on. The game's own Options screen has a **Recomp** row that opens it too.
+
+The Display page also has a **Game frame rate** setting (the game itself at 30, 60, 120 or unlimited, with the world at its normal speed) and **HDR highlights** with paper white and peak brightness (Vulkan renderer, Windows HDR on).
 
 ![Launcher](docs/images/14_launcher_display.jpg)
 *Pretty launcher with the right theme. Press F1 in game to access this.*
