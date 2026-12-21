@@ -109,6 +109,7 @@ static void EtmUi(double fps) {
 static bool etm_bug_fixes = true;
 extern bool etm_game_loaded, etm_keyboard, etm_film_full;  // LOCAL (ETM): keyboard.cpp, ultrawide.cpp
 extern uint32_t etm_mouse_sensitivity;
+extern uint32_t etm_shadow_casters, etm_aim_smoothing, etm_aim_assist, etm_reticle_style;  // LOCAL (ETM): issue #9
 static void ApplyBugFixes() {
     etm_game_loaded = true;
     if (etm_bug_fixes) return;
@@ -153,7 +154,11 @@ static std::vector<app::Option> EtmOptions() {
                 {"cheat_infinite_health", &etm_cheat_health, nullptr},  // LOCAL (ETM): research/cheats.md
                 {"cheat_infinite_focus", &etm_cheat_focus, nullptr},
                 {"cheat_infinite_ammo", &etm_cheat_ammo, nullptr},
-                {"unlock_hacking", &etm_unlock_hacking, nullptr}};  // LOCAL (ETM): research/savefile.md
+                {"unlock_hacking", &etm_unlock_hacking, nullptr},  // LOCAL (ETM): research/savefile.md
+                {"shadow_casters", nullptr, &etm_shadow_casters},  // LOCAL (ETM): issue #9, these four were never saved
+                {"aim_smoothing", nullptr, &etm_aim_smoothing},
+                {"aim_assist", nullptr, &etm_aim_assist},
+                {"reticle_style", nullptr, &etm_reticle_style}};
     static const char* const kPad[16] = {"up", "down", "left", "right", "start", "back", "l3", "r3",
                                          "a", "b", "x", "y", "rb", "lb", "lt", "rt"};
     static const char* const kKey[16] = {"forward", "left", "back", "right", "focus", "walk", "jump", "punch",

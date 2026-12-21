@@ -33,6 +33,8 @@ HLE_STDCALL(D3DDevice_IsBusy, 0) {
         return v && *v ? std::atoi(v) : 50;
     }();
     if (!on || kernel::R32(ctx.esp) != 0x2105E2) return 0;
+    // LOCAL (ETM): item13: one line per loading screen thread; two close together = the screen ran twice
+    if (!t_load_screen) LOGR("etm: loading screen thread started (item13)");
     t_load_screen = true;
     g_etm_no_vblank_wait = true;
     static std::chrono::steady_clock::time_point last;  // one screen thread at a time

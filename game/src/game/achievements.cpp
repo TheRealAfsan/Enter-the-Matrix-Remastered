@@ -29,6 +29,7 @@ X86_EXTERN_FUNC(__imp__sub_00123B90);
 X86_EXTERN_FUNC(__imp__sub_000E5320);
 
 uint32_t EtmCheatOwnedBits();  // cheats.cpp
+extern bool etm_cheat_health, etm_cheat_focus, etm_cheat_ammo;  // cheats.cpp (LOCAL (ETM): issue #11)
 namespace {
 // stat slots, addresses proven by the 0x123B90 formatting code
 enum Stat {
@@ -115,6 +116,19 @@ std::mutex g_mu;
 int64_t g_cnt[C_COUNT];
 bool g_have[kAchCount];
 bool g_loaded = false;
+
+#ifdef ETM_USE_RL_ACH
+// LOCAL (ETM): issue #11. RecompLauncher achievements (Recomp Achievements library, third_party_rl/). Started outside
+// RecompLauncher (no RL_SESSION) every rl_ach_* call does nothing. Events only: no console memory reader.
+void RlStart() {
+    static bool done = false;
+    if (done) return;
+    done = true;
+    rl_ach_set_info("enter-the-matrix-remastered", nullptr);
+    const int connected = rl_ach_init("xbox", nullptr, nullptr);
+    LOGR("etm: recomplauncher achievements: %s", connected ? "connected" : "not connected (not started from RecompLauncher)");
+}
+#endif
 uint32_t g_last_sig = 0;  // signature of the stats last counted, so re-opening the page does not count twice
 int g_last_level = -1, g_last_lp = -1;  // last level start logged
 
@@ -151,7 +165,13 @@ void Save() {
 void Load() {
     g_loaded = true;
     FILE* f = std::fopen(SavePath().c_str(), "rb");
-    if (!f) return;
+    if (!f) {
+#ifdef ETM_USE_RL_ACH  // LOCAL (ETM): issue #11: no progress file yet, still connect
+        RlStart();
+        rl_ach_save_loaded();
+#endif
+        return;
+    }
     std::string s(1 << 16, '\0');
     s.resize(std::fread(&s[0], 1, s.size(), f));
     std::fclose(f);
@@ -164,6 +184,12 @@ void Load() {
     if (u != std::string::npos)
         for (int i = 0; i < kAchCount; i++)
             if (s.find(std::string("\"") + kAch[i].id + "\"", u) != std::string::npos) g_have[i] = true;
+#ifdef ETM_USE_RL_ACH  // LOCAL (ETM): issue #11: what the progress file already has is kept, never counted as Ranked
+    RlStart();
+    rl_ach_save_loaded();
+    for (int i = 0; i < kAchCount; i++)
+        if (g_have[i]) rl_ach_event_earlier(kAch[i].id);
+#endif
 }
 
 bool Met(const Ach& a) {
@@ -178,10 +204,13 @@ bool Met(const Ach& a) {
 void Unlock(int i) {
     g_have[i] = true;
     LOGR("etm: ACHIEVEMENT %s (%s)", kAch[i].id, kAch[i].title);
-    if (g_toast_n < 8) g_toast[g_toast_n++] = {kAch[i].title, kAch[i].text, 0};
-#ifdef ETM_USE_RL_ACH
+    bool quiet = false;
+#ifdef ETM_USE_RL_ACH  // LOCAL (ETM): issue #11: RecompLauncher shows its own toast, then ours stays quiet
+    RlStart();
     rl_ach_event(kAch[i].id);
+    quiet = rl_ach_quiet_toasts() != 0;
 #endif
+    if (!quiet && g_toast_n < 8) g_toast[g_toast_n++] = {kAch[i].title, kAch[i].text, 0};
 }
 
 void Evaluate() {
@@ -222,6 +251,10 @@ void NoteState(const char* why) {
     if (cheats) {
         g_cnt[C_CHEATS] |= cheats;
         LOGR("etm: achievements: cheats 0x%X at %s", cheats, why);
+#ifdef ETM_USE_RL_ACH  // LOCAL (ETM): issue #11: with a cheat on, unlocks cannot count as Ranked
+        RlStart();
+        rl_ach_casual("cheats");
+#endif
     }
 }
 
@@ -332,6 +365,13 @@ X86_FUNC(sub_000E5320) {
 // Host side (game_info.cpp .ui): the toast to draw now and its age in seconds; false when none. Each shows 5 s.
 bool etm_ach_toast(std::string& title, std::string& text, float& age) {
     std::lock_guard<std::mutex> lk(g_mu);
+#ifdef ETM_USE_RL_ACH  // LOCAL (ETM): issue #11: once per frame (this is called every frame by the host UI)
+    if (Enabled()) {
+        RlStart();
+        rl_ach_frame();
+        if (etm_cheat_health || etm_cheat_focus || etm_cheat_ammo) rl_ach_casual("cheats");
+    }
+#endif
     if (Enabled()) TestUnlock();
     if (!g_toast_n) return false;
     uint64_t now = uint64_t(std::chrono::duration_cast<std::chrono::milliseconds>(

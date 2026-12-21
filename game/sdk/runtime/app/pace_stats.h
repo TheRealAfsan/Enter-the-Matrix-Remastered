@@ -42,6 +42,10 @@ inline std::atomic<uint64_t> pso_creates{0}, pso_us{0}, pso_max{0};
 inline std::atomic<uint64_t> pso_prewarmed{0};  // made by the boot pre-warm thread (cumulative)
 inline std::atomic<uint64_t> pso_prewarm_hits{0};  // draws that found their pipeline pre-warmed (this second)
 
+// LOCAL (ETM): latency stats: time the game spent in the low latency wait in Present (always counted, tiny), summed and
+// counted; title_stats.cpp turns the delta over ~1 s into the overlay's average
+inline std::atomic<uint64_t> latency_wait_us{0}, latency_wait_n{0};
+
 // vertical blank thread
 inline std::atomic<uint64_t> vblank_late_max{0};  // how far past its due time a blank was delivered
 inline std::atomic<uint64_t> vblank_late_1ms{0};  // blanks delivered 1 ms or more late

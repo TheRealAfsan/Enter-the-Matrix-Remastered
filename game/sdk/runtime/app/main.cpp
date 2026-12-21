@@ -129,6 +129,11 @@ void ApplyNow() {
 }
 
 LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    // LOCAL (ETM): issue #10. The pointer is hidden by the game's WM_SETCURSOR handling while the mouse plays; ImGui answers
+    // WM_SETCURSOR itself (sets the arrow, returns 1) and the game never saw it, so the pointer stayed. The game goes first.
+    if (msg == WM_SETCURSOR) {
+        if (intptr_t result = 0; kGame.message && kGame.message(hwnd, msg, wp, lp, &result)) return result;
+    }
     {
         std::lock_guard lock(UiLock());
         if (ImGui::GetCurrentContext() && ImGui_ImplWin32_WndProcHandler(hwnd, msg, wp, lp)) return 1;

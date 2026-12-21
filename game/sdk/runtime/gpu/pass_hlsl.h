@@ -145,13 +145,20 @@ float4 fxaa(O i) : SV_Target {
 // bloom step 1, into a small target: what is bright in the block of source pixels under each of its pixels
 float4 bright(O i) : SV_Target {
     float2 cell = float2(ddx(i.uv.x), ddy(i.uv.y));
+    // LOCAL (ETM): review: this target is a fixed size (a quarter of the game's own), so the block of source pixels under
+    // one of its pixels grows with the render scale (21 pixels across at 3440 wide, 43 at 200%). Four by four taps then
+    // left 5 to 11 pixels between them and a small lamp was found or missed as the camera moved: lights shimmered more
+    // the higher the render scale. Now a tap about every 4 source pixels (4 to 12 a side; 4 as before on a small block).
+    float sw, sh;
+    img.GetDimensions(sw, sh);
+    const int n = (int)clamp(ceil(max(cell.x * sw, cell.y * sh) / 4.0), 4.0, 12.0);
     float3 sum = 0;
-    for (int y = 0; y < 4; y++)
-        for (int x = 0; x < 4; x++) {
-            float3 c = at(i.uv + cell * ((float2(x, y) + 0.5) / 4 - 0.5));
+    [loop] for (int y = 0; y < n; y++)
+        [loop] for (int x = 0; x < n; x++) {
+            float3 c = at(i.uv + cell * ((float2(x, y) + 0.5) / n - 0.5));
             sum += c * smoothstep(0.55, 0.9, max(c.r, max(c.g, c.b)));
         }
-    return float4(sum / 16, 1);
+    return float4(sum / (n * n), 1);
 }
 
 // bloom steps 2 and 3: a gaussian along p0.xy, the step between its taps
@@ -221,11 +228,16 @@ float4 ssao(O i) : SV_Target {
     if (ic <= 0) return 1;                       // sky
     float2 px = p1.xy;
     float zc = 1.0 / ic;
-    float ex = iz(at + float2(px.x, 0)), wx = iz(at - float2(px.x, 0));
-    float ey = iz(at + float2(0, px.y)), wy = iz(at - float2(0, px.y));
+    // LOCAL (ETM): review: the slope is read over b pixels, not one. The depth's rounding noise per pixel stays, but the
+    // surface's slope per pixel falls as the render scale rises, so at 150% and more a one pixel step was mostly noise,
+    // and that noise times a tap 100 pixels away put the occlusion on and off from frame to frame (shimmer, mostly on
+    // bright surfaces). Up to 1620 lines b is 1: the look there is the same as before.
+    const float b = clamp(floor(p0.w / 1080.0 + 0.25), 1.0, 4.0);
+    float ex = iz(at + float2(px.x * b, 0)), wx = iz(at - float2(px.x * b, 0));
+    float ey = iz(at + float2(0, px.y * b)), wy = iz(at - float2(0, px.y * b));
     // the surface's slope in inverse depth per pixel, from the smaller step; steep or broken: flat
-    float gx = abs(ex - ic) < abs(ic - wx) ? ex - ic : ic - wx;
-    float gy = abs(ey - ic) < abs(ic - wy) ? ey - ic : ic - wy;
+    float gx = (abs(ex - ic) < abs(ic - wx) ? ex - ic : ic - wx) / b;
+    float gy = (abs(ey - ic) < abs(ic - wy) ? ey - ic : ic - wy) / b;
     float lim = ic * 0.05;
     gx = clamp(gx, -lim, lim);
     gy = clamp(gy, -lim, lim);
@@ -241,7 +253,9 @@ float4 ssao(O i) : SV_Target {
         float s = iz(tap);
         float expect = ic + gx * o.x + gy * o.y;
         float dz = (s - expect) / ic;            // above 0: the sample is nearer than the plane through this pixel
-        sum += smoothstep(0.003, 0.02, dz) * (1 - smoothstep(0.05, 0.18, dz));
+        // LOCAL (ETM): review: a nearer object counts a little less far out (was 0.05..0.18): a leg or a pillar standing on the floor
+        // no longer darkens a wide ring of floor round its base (the "shadow wrapped round the ankles" report)
+        sum += smoothstep(0.003, 0.02, dz) * (1 - smoothstep(0.04, 0.13, dz));
     }
     float fade = 1 - smoothstep(250.0, 900.0, zc);
     float a = 1 - saturate(sum / 16 * 7.0) * 0.8 * fade;

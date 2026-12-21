@@ -26,3 +26,6 @@ __pycache__/
 *.xbe
 *.zip
 *.user_bak
+
+# LOCAL: Recomp Achievements library ships compiled only
+/game/third_party_rl/

@@ -79,6 +79,7 @@ void Load() {
     s.stats_overlay = std::min(t["stats_overlay"].value_or(s.stats_overlay), 2u);  // LOCAL (ETM)
     s.frame_generation = t["frame_generation"].value_or(s.frame_generation);  // LOCAL (ETM)
     s.motion_blur = t["motion_blur"].value_or(s.motion_blur);  // LOCAL (ETM)
+    s.low_latency = t["low_latency"].value_or(s.low_latency);  // LOCAL (ETM): low latency
     s.fx_antialiasing = t["fx_antialiasing"].value_or(s.fx_antialiasing);  // LOCAL (ETM): post effects
     s.fx_colour_grade = ColourGrade(std::min(t["fx_colour_grade"].value_or(uint32_t(s.fx_colour_grade)), 2u));
     s.fx_sharpen = std::min(t["fx_sharpen"].value_or(s.fx_sharpen), 100u);
@@ -118,6 +119,7 @@ toml::table Table() {
                   {"stats_overlay", int64_t(s.stats_overlay)},  // LOCAL (ETM)
                   {"frame_generation", s.frame_generation},  // LOCAL (ETM)
                   {"motion_blur", s.motion_blur},  // LOCAL (ETM)
+                  {"low_latency", s.low_latency},  // LOCAL (ETM): low latency
                   {"fx_antialiasing", s.fx_antialiasing},  // LOCAL (ETM)
                   {"fx_colour_grade", int64_t(s.fx_colour_grade)},
                   {"fx_sharpen", int64_t(s.fx_sharpen)},
