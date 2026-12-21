@@ -247,6 +247,7 @@ void Grab(HWND window, bool on) {
         GetClientRect(window, &r);
         MapWindowPoints(window, nullptr, reinterpret_cast<POINT*>(&r), 2);
         ClipCursor(&r);
+        SetCursor(nullptr);  // LOCAL (ETM): issue #10: in Fullscreen no WM_SETCURSOR comes while the mouse only moves raw, so hide it here too
     } else if (have) {
         ClipCursor(nullptr);
     }
