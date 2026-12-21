@@ -303,6 +303,18 @@ X86_FUNC(sub_000E9D70) {
             DoLoad(ctx, game, hud, state, l, p);
         }
     }
+    {  // LOCAL (ETM): item13: every change of the game's pending level change, to see a load asked for twice and by whom
+        static int32_t prev_next = -1;
+        static uint32_t prev_flags = 0;
+        const int32_t next_level = int32_t(kernel::R32(kNextLevel));
+        const uint32_t flags = kernel::R32(kFlags);
+        if (next_level != prev_next || (flags & 3) != (prev_flags & 3)) {
+            LOGR("etm: item13 level change state: next level %d (was %d) point %u, flags %08X (was %08X), our request %d", next_level,
+                 prev_next, kernel::R32(kNextPoint), flags, prev_flags, g_request.load());
+            prev_next = next_level;
+            prev_flags = flags;
+        }
+    }
     if (const int what = g_request.load(std::memory_order_acquire)) {
         const int64_t age = NowMs() - g_request_at.load();
         const uint32_t game = kernel::R32(ctx.esp + 4), hud = kernel::R32(kHud);

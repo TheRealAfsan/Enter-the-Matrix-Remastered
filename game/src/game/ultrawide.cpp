@@ -261,7 +261,9 @@ bool etm_present_fill() {
 
 // LOCAL (ETM): the part of the frame to show (u, v, width, height) and its shape, while a film with bars is on
 bool etm_present_film(float* uv, float& aspect) {
-    if (!etm_film_full || !Enabled() || !g_film.bars || !Recent(g_movie_frame)) return false;
+    // LOCAL (ETM): issue #7: not tied to the Ultrawide switch. On a 16:9 window with Ultrawide off the film's own black bars
+    // were kept and stretched; the film shape is right whatever that switch says (it only has its own film_full switch)
+    if (!etm_film_full || !g_film.bars || !Recent(g_movie_frame)) return false;
     const float drawn = g_film.drawn;
     const float top = 0.5f + (g_film.top + kFilmInset - 0.5f) * drawn, height = (g_film.bottom - g_film.top - 2 * kFilmInset) * drawn;
     if (height < 0.3f) return false;

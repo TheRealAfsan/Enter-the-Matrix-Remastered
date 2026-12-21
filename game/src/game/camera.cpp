@@ -837,6 +837,17 @@ X86_FUNC(sub_00193190) {
     if (etm_invert_look_x) mouse_x = -mouse_x;
     if (etm_invert_look_y) mouse_y = -mouse_y;
 
+    {  // LOCAL (ETM): item13: what decides the look direction, logged when any of it changes (a log shows an inversion)
+        static uint32_t prev_game_invert = ~0u;
+        static int prev_first = -1;
+        const uint32_t game_invert = kernel::R32(0x376FE4);
+        if (game_invert != prev_game_invert || int(first) != prev_first) {
+            LOGR("etm: item13 look direction: game invert option %u, invert_look_y %d, invert_look_x %d, first person %d", game_invert,
+                 int(etm_invert_look_y), int(etm_invert_look_x), int(first));
+            prev_game_invert = game_invert;
+            prev_first = int(first);
+        }
+    }
     if (first) {
         g.live = false;
         m = Motion{};

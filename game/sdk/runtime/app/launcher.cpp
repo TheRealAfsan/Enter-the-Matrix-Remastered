@@ -66,11 +66,18 @@ struct Registry {
 // to be asked publishes its address in the environment and the others use it (same source, same layout).
 Registry& Reg() {
     static Registry* r = [] {
-        char text[40];
-        if (GetEnvironmentVariableA("ETM_LAUNCHER_REG", text, sizeof(text)) && text[0])
-            return reinterpret_cast<Registry*>(std::strtoull(text, nullptr, 16));
+        // LOCAL (ETM): issue #5. The text is "<process id>:<address>". F1 in game starts the launcher as a child program that
+        // inherits this variable, and the address means nothing there (it crashed at once, 0xC0000005): only a copy made by
+        // this very process is used.
+        char text[48];
+        const unsigned long pid = GetCurrentProcessId();
+        if (GetEnvironmentVariableA("ETM_LAUNCHER_REG", text, sizeof(text)) && text[0]) {
+            if (const char* colon = std::strchr(text, ':')) {
+                if (std::strtoul(text, nullptr, 16) == pid) return reinterpret_cast<Registry*>(std::strtoull(colon + 1, nullptr, 16));
+            }
+        }
         Registry* fresh = new Registry;
-        std::snprintf(text, sizeof(text), "%llx", static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(fresh)));
+        std::snprintf(text, sizeof(text), "%lx:%llx", pid, static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(fresh)));
         SetEnvironmentVariableA("ETM_LAUNCHER_REG", text);
         return fresh;
     }();
@@ -229,7 +236,7 @@ void PresetEffects(S& s, bool on, bool ultra) {
     if constexpr (requires { s.fx_antialiasing; }) SetEffect(s.fx_antialiasing, on, 100);
     if constexpr (requires { s.fx_sharpen; }) SetEffect(s.fx_sharpen, on, ultra ? 50 : 30);
     if constexpr (requires { s.fx_bloom; }) SetEffect(s.fx_bloom, ultra, 50);
-    if constexpr (requires { s.fx_ssao; }) SetEffect(s.fx_ssao, ultra, 50);  // LOCAL (ETM): Ultra only until seen in play
+    if constexpr (requires { s.fx_ssao; }) SetEffect(s.fx_ssao, ultra, 25);  // LOCAL (ETM): Ultra only; was 50, reviewers found it too strong (ankle halo, dark)
 }
 
 template <class S>
@@ -596,7 +603,14 @@ std::vector<Page> Pages() {
         g.push_back(Steps("Anisotropic filtering", &s.aniso, {0, 2, 4, 8, 16},
                           [](uint32_t v) { return v ? std::to_string(v) + "x" : std::string("Game"); },
                           "Keeps floors and walls sharp at an angle."));
-        g.push_back(Toggle("Motion blur", &s.motion_blur, "Camera motion blur. Direct3D 12 only. F2 switches it in game."));
+        {  // LOCAL (ETM): low latency
+            Row ll = Toggle("Low latency", &s.low_latency,
+                            "Stops the graphics card queuing frames ahead, so the picture follows your input sooner. "
+                            "Direct3D 12 only. Takes effect when the game starts.");
+            ll.visible = [] { return Get().renderer == Renderer::D3D12; };
+            g.push_back(ll);
+        }
+        g.push_back(Toggle("Motion blur",&s.motion_blur, "Camera motion blur. Direct3D 12 only. F2 switches it in game."));
         AddEffects(g, s);
     }
     {  // Gamepad and Keyboard & mouse: the player's own buttons (core/input.cpp, keyboard.cpp)
@@ -714,6 +728,7 @@ void ResetAll() {
     s.width = s.height = 0;
     s.vsync = s.title_stats = true;
     s.frame_generation = false;
+    s.low_latency = false;  // LOCAL (ETM): low latency
     s.stats_overlay = 0;
     s.launcher_music = true;
     s.fps_cap = 60;
@@ -730,13 +745,14 @@ void ResetAll() {
 }
 
 // what a preset would change: every row's value before and after, then back
-std::string PresetDiff(std::vector<Page>& pages, Preset p) {
+std::string PresetDiff(std::vector<Page>& pages, const Look& base) {  // LOCAL (ETM): v101 test: diff the settings at open vs now (was preset vs now: always empty, the look is applied at once)
     Look now = Now();
     std::vector<std::pair<Row*, std::string>> before;
+    Put(base);
     for (Page& pg : pages)
         for (Row& r : pg.rows)
             if (!r.info && !r.action) before.emplace_back(&r, r.show());
-    Put(Make(p));
+    Put(now);
     std::string out;
     int count = 0;
     for (auto& [r, was] : before) {
@@ -744,10 +760,9 @@ std::string PresetDiff(std::vector<Page>& pages, Preset p) {
         if (is == was) continue;
         if (count++ < 5) out += std::string(out.empty() ? "" : ";  ") + r->label + " " + was + " > " + is;
     }
-    Put(now);
-    if (!count) return "Nothing changes: these are your settings already.";
+    if (!count) return "Same as your settings when you opened the launcher.";
     if (count > 5) out += ";  and " + std::to_string(count - 5) + " more";
-    return "Changes: " + out;
+    return "Changed so far: " + out;
 }
 
 // ---------------------------------------------------------------- window
@@ -1260,10 +1275,16 @@ bool OpenLauncherOverGame() {
     const std::wstring dir = ExeDir().wstring();
     if (!CreateProcessW(exe, line.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.c_str(), &si, &pi)) return false;
     CloseHandle(pi.hThread);
+    AllowSetForegroundWindow(pi.dwProcessId);  // LOCAL (ETM): issue #5, the game has the focus: let the launcher program take it, or its window stays behind the game
     g_over_game = pi.hProcess;
     HANDLE h = pi.hProcess;
-    std::thread([h] {
+    const ULONGLONG started = GetTickCount64();
+    std::thread([h, started] {
         WaitForSingleObject(h, INFINITE);
+        DWORD code = 0;  // LOCAL (ETM): issue #5, F1 did nothing for one player: the launcher program's life and exit code are in the log
+        GetExitCodeProcess(h, &code);
+        LOGR("launcher over the game: program ended after %.1f s, exit code 0x%08lX (a quick end with a code other than 0 = it crashed; see logs\\etm-launcher.log)",
+             double(GetTickCount64() - started) / 1000.0, unsigned(code));
         Load();  // what the launcher saved
         ApplyDisplay();
         LOGR("launcher over the game: closed, settings read again");
@@ -1304,7 +1325,8 @@ bool RunLauncher() {
                                 nullptr, nullptr, inst, nullptr);
     Gfx gfx;
     if (!hwnd || !gfx.Create(hwnd)) {
-        LOGW("launcher: no window or no Direct3D 11, starting the game");
+        LOGW("launcher: no window or no Direct3D 11, starting the game%s (window %p, error %lu)", in_game ? " (over the game: nothing shown)" : "",
+             static_cast<void*>(hwnd), GetLastError());  // LOCAL (ETM): issue #5, say why the F1 launcher did not come up
         if (hwnd) DestroyWindow(hwnd);
         return true;
     }
@@ -1319,6 +1341,12 @@ bool RunLauncher() {
     } else {
         Maximise(hwnd);
         SetForegroundWindow(hwnd);
+        if (in_game) {  // LOCAL (ETM): issue #5, borderless game on top: put the launcher over it
+            SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+            SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+            BringWindowToTop(hwnd);
+            LOGR("launcher over the game: window up");
+        }
     }
 
     g_monitor = ReadMonitor(hwnd);
@@ -1343,7 +1371,7 @@ bool RunLauncher() {
     g_listen = Listen{};
 
     std::vector<Page> pages = Pages();
-    int family = 0, column = 1, left = 0, right = 0, page = 0, top = 0, preset_pick = Remastered;
+    int family = 0, column = 1, left = 0, right = 1, page = 0, top = 0, preset_pick = Remastered;  // LOCAL (ETM): look switch: right 0 (the looks) is gone
     for (int i = 0; i < kPresets; i++)
         if (Matches(Preset(i))) preset_pick = i;
     uint32_t before = ~0u;  // a button held from before is not a press
@@ -1351,7 +1379,7 @@ bool RunLauncher() {
     bool play = false, done = false, had_focus = true;
     g_credits = false;
     ImVec2 mouse_before{};
-    constexpr int kVisible = 9, kLeft = 6;
+    constexpr int kVisible = 10, kLeftItems = 6, kLook = 6;  // LOCAL (ETM): look switch: kLook = the LOOK switch (left focus slot 6, drawn on top); one more row fits now  // LOCAL (ETM): issue #4, was kLeft and hid the kLeft button bit (Down also counted as Left)
     // LOCAL (ETM): ETM_LAUNCHER_SHOT=<dir>: each page drawn for 20 frames, saved as <dir>\launcher_NN_<page>a.png (top
     // row focused) and, when the page scrolls, ...b.png (last row focused); then the launcher closes without saving and
     // the process ends (no game). Input is ignored meanwhile.
@@ -1370,6 +1398,27 @@ bool RunLauncher() {
         LOGR("launcher: capturing %zu pages to %s", pages.size(), shot_env);
     }
 
+    // LOCAL (ETM): v101 test: ETM_LAUNCHER_KEYS="Down,Down,Right,Next,Look,..." (Up Down Left Right Accept Back Prev Next Preset/Look Start),
+    // one key per 20 frames, logged as "launcher: test key ..."; the launcher closes itself after the list, never saving.
+    std::vector<std::pair<std::string, uint32_t>> key_list;
+    int key_next = 0, key_pending = -1, key_frame = 0;
+    const Look launch_look = Now();
+    if (const char* ke = std::getenv("ETM_LAUNCHER_KEYS"); ke && *ke) {
+        static const std::pair<const char*, uint32_t> names[] = {{"up", kUp}, {"down", kDown}, {"left", kLeft}, {"right", kRight},
+            {"accept", kAccept}, {"back", kBack}, {"prev", kPrev}, {"next", kNext}, {"preset", kPreset}, {"look", kPreset}, {"start", kStart}};
+        std::string s = ke;
+        for (size_t a = 0; a <= s.size();) {
+            size_t b = s.find(',', a);
+            if (b == std::string::npos) b = s.size();
+            std::string tok = s.substr(a, b - a), low;
+            for (char ch : tok) if (ch != ' ') low += char(std::tolower((unsigned char)ch));
+            for (auto& [nm, bit] : names) if (low == nm) key_list.emplace_back(tok, bit);
+            a = b + 1;
+        }
+        welcome = false;
+    }
+    const bool keys_on = !key_list.empty();
+
     double tick_off = 0, tick_on = 0, last_press = -10;
     bool open_setup = false, setup_ready = false;
     const char* setup_shots = std::getenv("ETM_LAUNCHER_SETUP");
@@ -1382,11 +1431,17 @@ bool RunLauncher() {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
-        if (g_close) break;
+        if (g_close) {
+            LOGR("launcher: window closed (WM_CLOSE)");  // LOCAL (ETM): issue #5
+            break;
+        }
         bool focused = GetForegroundWindow() == hwnd;
         uint32_t held = Held(family, focused);
         // Play waits for the buttons to be let go, so the game does not get the press
-        if (play && !(held & (kAccept | kStart))) break;
+        if (play && !(held & (kAccept | kStart))) {
+            LOGR("launcher: play pressed, leaving");  // LOCAL (ETM): issue #5
+            break;
+        }
         if (IsIconic(hwnd) || !gfx.target) {
             before = ~0u;
             Sleep(30);
@@ -1454,6 +1509,7 @@ bool RunLauncher() {
         }
         if (boot_at < 0) boot_at = now;
         if (in_game && menu_at < 0) menu_at = now;
+        if (keys_on && menu_at < 0) menu_at = now - 10;  // LOCAL (ETM): v101 test: no loading screen
         if (menu_at < 0 && (!shot || shot_boot)) {
             const float k = shot_boot ? 0.72f : float((now - boot_at) / kBootTime);
             if (k < 1.04f && (shot_boot || !(press & (kAccept | kBack | kStart) || click))) {
@@ -1474,6 +1530,22 @@ bool RunLauncher() {
             press = 0;
             click = false;
         }
+        if (keys_on) {  // LOCAL (ETM): v101 test: ETM_LAUNCHER_KEYS injector, one key per 20 frames into the same press mask
+            if (key_pending >= 0) {
+                LOGR("launcher: test key %s -> column=%d left=%d right=%d page=%d look=%s", key_list[key_pending].first.c_str(),
+                     column, left, right, page, preset_pick >= 0 && preset_pick < kPresets ? kPresetNames[preset_pick] : "?");
+                key_pending = -1;
+            }
+            if (++key_frame >= 20) {
+                key_frame = 0;
+                if (key_next >= int(key_list.size())) {
+                    done = true;
+                } else {
+                    press |= key_list[key_next].second;
+                    key_pending = key_next++;
+                }
+            }
+        }
         // the menu pops up: from a little smaller and out of the black
         const float pop = shot ? 1.0f : std::clamp(float((now - menu_at) / kPopTime), 0.0f, 1.0f);
         const float eased_pop = 1 - (1 - pop) * (1 - pop) * (1 - pop);
@@ -1484,8 +1556,8 @@ bool RunLauncher() {
         std::vector<Row*> shown;
         for (Row& r : pages[page].rows)
             if (!r.visible || r.visible()) shown.push_back(&r);
-        const int n = int(shown.size()), save_item = n + 1, reset_item = n + 2;  // 0 is the presets
-        right = std::min(right, reset_item);
+        const int n = int(shown.size()), save_item = n + 1, reset_item = n + 2;  // right 0 is unused now (the looks moved to the LOOK switch)
+        right = std::clamp(right, 1, reset_item);  // LOCAL (ETM): look switch
         int activate_left = -1, activate_right = -1, change = 0;
         const bool modal = g_credits || welcome;
 
@@ -1504,6 +1576,10 @@ bool RunLauncher() {
             wheel = 0;
         }
         if (press & kStart) play = true;
+        auto StepLook = [&](int d) {  // LOCAL (ETM): look switch
+            preset_pick = (preset_pick + kPresets + d) % kPresets;
+            Put(Make(Preset(preset_pick)));
+        };
         if ((press & kPreset) && !modal) {  // Original, Remastered, Ultra: the next one, wherever the cursor is
             preset_pick = (preset_pick + 1) % kPresets;
             Put(Make(Preset(preset_pick)));
@@ -1514,26 +1590,35 @@ bool RunLauncher() {
             right = 1;
             top = 0;
         } else if (column == 0) {
-            if (press & kUp) left = (left + kLeft - 1) % kLeft;
-            if (press & kDown) left = (left + 1) % kLeft;
-            if (press & kRight) column = 1, right = 0, top = 0;  // across: always to the top, the looks
-            if (press & kAccept) activate_left = left;
+            {  // LOCAL (ETM): look switch: the LOOK switch is the top slot, above PLAY: the order on screen is LOOK, then the six buttons
+                const int v = left == kLook ? 0 : left + 1;
+                int nv = v;
+                if (press & kUp) nv = (v + kLeftItems) % (kLeftItems + 1);
+                if (press & kDown) nv = (v + 1) % (kLeftItems + 1);
+                left = nv == 0 ? kLook : nv - 1;
+            }
+            if (left == kLook) {  // Left and Right (and A) change the look at once
+                if (!modal && (press & kLeft)) StepLook(-1);
+                if (!modal && (press & (kRight | kAccept))) StepLook(1);
+            } else {
+                if (press & kRight) column = 1, right = 1, top = 0;  // across: always to the top, the first setting
+                if (press & kAccept) activate_left = left;
+            }
         } else {
-            if (press & kUp) right = (right + reset_item) % (reset_item + 1);
-            if (press & kDown) right = (right + 1) % (reset_item + 1);
+            if (press & kUp) right = right <= 1 ? reset_item : right - 1;  // LOCAL (ETM): look switch
+            if (press & kDown) right = right >= reset_item ? 1 : right + 1;
             if (press & kBack) column = 0, left = 0;
             if (press & kLeft) change = -1;
             if (press & kRight) change = 1;
             if (press & kAccept) activate_right = right;
-            if (wheel != 0 && !modal) right = std::clamp(right + (wheel < 0 ? 1 : -1), 0, reset_item);
-            if (right == 0 && change) {  // the look is picked as soon as it is chosen
-                preset_pick = (preset_pick + kPresets + change) % kPresets;
-                Put(Make(Preset(preset_pick)));
-                change = 0;
-            }
+            if (wheel != 0 && !modal) right = std::clamp(right + (wheel < 0 ? 1 : -1), 1, reset_item);
             if ((right == save_item || right == reset_item) && change) right = change < 0 ? save_item : reset_item, change = 0;
         }
         if (shot) column = 1, right = shot_last ? std::max(n, 1) : 1, top = 0;  // LOCAL (ETM)
+        if (shot && std::getenv("ETM_LAUNCHER_FOCUSLOOK")) {  // LOCAL (ETM): test only: LOOK focused so the tooltip with the warning is drawn
+            column = 0, left = kLook;
+            if (shot_frame == 1 && *std::getenv("ETM_LAUNCHER_FOCUSLOOK") == '2') preset_pick = Ultra, Put(Make(Ultra));
+        }
         if (right >= 1 && right <= n) top = std::clamp(top, right - kVisible, right - 1);
         top = std::clamp(top, 0, std::max(0, n - kVisible));
 
@@ -1580,42 +1665,50 @@ bool RunLauncher() {
             c.Text(70, 332, 17, g_game.state == 1 ? kGrey : kAmber, g_game.detail.c_str(), 440);
         }
         Anim(vmark, 0.0f, -180, 0);
+        {  // LOCAL (ETM): look switch: the LOOK switch, on top of the left column
+            int cur = -1;
+            for (int i = 0; i < kPresets; i++)
+                if (Matches(Preset(i))) cur = i;
+            if (hit(40, 404, 500, 52, 0, kLook)) activate_left = kLook;
+            std::string lk = std::string("LOOK:  < ") + (cur >= 0 ? kPresetNames[cur] : "CUSTOM") + " >";
+            c.Button(40, 404, 500, 52, lk.c_str(), column == 0 && left == kLook, cur >= 0, 27);
+        }
         const char* items[] = {in_game ? "BACK TO GAME" : "PLAY GAME", "LOAD GAME FILE", "MODS", "CONTROLS", "CREDITS",
                                in_game ? "CLOSE" : "QUIT"};
-        for (int i = 0; i < kLeft; i++) {
-            float y = 404 + i * 58.0f;
-            if (hit(40, y, 500, 52, 0, i)) activate_left = i;
+        for (int i = 0; i < kLeftItems; i++) {
+            float y = 466 + i * 52.0f;
+            if (hit(40, y, 500, 48, 0, i)) activate_left = i;
             // the page that is open keeps its button lit
             const std::string& open = pages[page].name;
             const bool lit = (i == 2 && open == "Mods") || (i == 3 && (open == "Gamepad" || open == "Keyboard"));
             const int vb = c.dl->VtxBuffer.Size;
-            c.Button(40, y, 500, 52, items[i], column == 0 && left == i, lit, i ? 27 : 36);
+            c.Button(40, y, 500, 48, items[i], column == 0 && left == i, lit, i ? 27 : 34);
             Anim(vb, 0.12f + 0.08f * i, -240, 0);
         }
         // the detected monitor
         vmark = c.dl->VtxBuffer.Size;
-        c.Box(40, 758, 500, 100, kPanel, kLine);
-        c.Text(60, 768, 20, kGreen, "YOUR SCREEN");
+        c.Box(40, 780, 500, 100, kPanel, kLine);
+        c.Text(60, 790, 20, kGreen, "YOUR SCREEN");
         std::string m1 = Sized(g_monitor.width, g_monitor.height) + (g_monitor.hz ? "   " + std::to_string(g_monitor.hz) + " Hz" : "");
-        c.Text(60, 794, 28, kWhite, m1.c_str());
-        c.Text(60, 828, 22, g_monitor.ultrawide ? kGreen : kGrey,
+        c.Text(60, 816, 28, kWhite, m1.c_str());
+        c.Text(60, 850, 22, g_monitor.ultrawide ? kGreen : kGrey,
                (g_monitor.kind + (g_monitor.ultrawide ? ": the wide view is on" : "")).c_str());
-        c.Text(40, 872, 20, kGrey,
+        c.Text(40, 894, 20, kGrey,
                "Requires your own copy of Enter the Matrix (Xbox).\nFan project, not affiliated with the game's owners.", 500);
         // who made it, as in the Shinobi port's launcher
         auto made = [&](float y, const char* what, const char* who) {
             c.Text(40, y, 22, kGrey, what);
             c.Text(40 + c.Width(what, 22), y, 22, kWhite, who);
         };
-        made(934, "Developed by ", "Twilight Orchard");
-        made(962, "Created by ", "TheRealAfsan");
+        made(956, "Developed by ", "Twilight Orchard");
+        made(984, "Created by ", "TheRealAfsan");
         char version[32];
         std::snprintf(version, sizeof(version), "Version %s", kVersion);
-        c.Text(40, 1002, 20, kGrey, version);
-        c.Right(540, 936, 18, kGrey, "TheRealAfsan");
+        c.Text(40, 1024, 20, kGrey, version);
+        c.Right(540, 958, 18, kGrey, "TheRealAfsan");
         const float tra = c.Width("TR", 52), a_w = c.Width("A", 52);
-        c.Glow(540 - tra - a_w, 954, 52, kWhite, "TR");
-        c.Glow(540 - a_w, 954, 52, kGreen, "A");
+        c.Glow(540 - tra - a_w, 976, 52, kWhite, "TR");
+        c.Glow(540 - a_w, 976, 52, kGreen, "A");
 
         Anim(vmark, 0.55f, 0, 90);
         // centre art
@@ -1638,33 +1731,23 @@ bool RunLauncher() {
         vmark = c.dl->VtxBuffer.Size;
         c.Box(1160, 40, 720, 1000, kPanel, kLine);
         c.Centre(1520, 52, 38, kWhite, "SETTINGS");
-        for (int i = 0; i < kPresets; i++) {
-            float x = 1184 + i * 226.0f;
-            if (hit(x, 104, 220, 60, 1, 0)) preset_pick = i, activate_right = 0;
-            const bool active = Matches(Preset(i));
-            const bool focus = column == 1 && right == 0 && preset_pick == i;
-            c.Button(x, 104, 220, 60, kPresetNames[i], focus, active, 26);
-            if (active) {  // the look that is on now: a dot, and a bar under the name
-                c.dl->AddCircleFilled(c.P(x + 16, 120), 4.5f * c.s, focus ? kInk : kGreen, 16);  // in the corner, clear of the name
-                c.dl->AddRectFilled(c.P(x + 70, 159), c.P(x + 150, 161), focus ? kInk : kGreen, 1.0f * c.s);
-            }
-        }
+        // // LOCAL (ETM): look switch: the looks moved to the LOOK switch on the left
         // page switcher: the previous and next page's names on the chips, this one in the middle
         const int pc = int(pages.size());
         for (int side = 0; side < 2; side++) {
             float x = side ? 1700.0f : 1184.0f;
             int other = (page + pc + (side ? 1 : -1)) % pc;
             std::string name = Upper(pages[other].name);
-            bool over = c.Over(x, 178, 156, 46);
-            c.Box(x, 178, 156, 46, over ? kDeep : kButton, kLine);
+            bool over = c.Over(x, 118, 156, 46);
+            c.Box(x, 118, 156, 46, over ? kDeep : kButton, kLine);
             // the pad button that does this sits on the chip: L1 left, R1 right (LB RB on an Xbox pad, Q E on the keyboard)
             const char* pill = ps ? (side ? "R1" : "L1") : pad ? (side ? "RB" : "LB") : (side ? "E" : "Q");
             const float pw = c.Width(pill, 16) + 14;
             const float px = side ? x + 156 - 8 - pw : x + 8;
-            c.Box(px, 187, pw, 28, kButton, kGreen, 14);
-            c.Centre(px + pw / 2, 191, 16, kWhite, pill);
+            c.Box(px, 127, pw, 28, kButton, kGreen, 14);
+            c.Centre(px + pw / 2, 131, 16, kWhite, pill);
             const float mid = side ? x + 8 + (156 - 16 - pw - 4) / 2 : x + 8 + pw + 4 + (156 - 16 - pw - 4) / 2;
-            c.Centre(mid, 189, 20, kGrey, name.c_str());
+            c.Centre(mid, 129, 20, kGrey, name.c_str());
             if (!modal && click && over) {
                 page = other;
                 right = 1, column = 1, top = 0;
@@ -1672,16 +1755,16 @@ bool RunLauncher() {
             }
         }
         std::string title = Upper(pages[page].name);
-        c.Glow(1520 - c.Width(title.c_str(), 32) / 2, 182, 32, kWhite, title.c_str());
+        c.Glow(1520 - c.Width(title.c_str(), 32) / 2, 122, 32, kWhite, title.c_str());
         for (int i = 0; i < pc; i++)
-            c.dl->AddCircleFilled(c.P(1520 + (i - (pc - 1) / 2.0f) * 20, 236), 4.5f * c.s, i == page ? kGreen : kLine);
+            c.dl->AddCircleFilled(c.P(1520 + (i - (pc - 1) / 2.0f) * 20, 176), 4.5f * c.s, i == page ? kGreen : kLine);
         Anim(vmark, 0.05f, 260, 0);
         // the rows, scrolling when a page has more than fit
         vmark = c.dl->VtxBuffer.Size;
         for (int k = 0; k < std::min(kVisible, n - top); k++) {
             int i = top + k;
             Row& row = *shown[i];
-            float y = 252 + k * 56.0f;
+            float y = 192 + k * 56.0f;
             bool focus = column == 1 && right == i + 1;
             if (hit(1184, y, 672, 52, 1, i + 1)) {
                 // the value's left arrow steps back, anywhere else on the row forward
@@ -1706,17 +1789,19 @@ bool RunLauncher() {
         }
         if (n > kVisible) {
             float track = kVisible * 56.0f - 4, h = track * kVisible / n;
-            float y0 = 252 + (track - h) * top / std::max(1, n - kVisible);
-            c.dl->AddRectFilled(c.P(1862, 252), c.P(1866, 252 + track), kLine, 2 * c.s);
+            float y0 = 192 + (track - h) * top / std::max(1, n - kVisible);
+            c.dl->AddRectFilled(c.P(1862, 192), c.P(1866, 192 + track), kLine, 2 * c.s);
             c.dl->AddRectFilled(c.P(1862, y0), c.P(1866, y0 + h), kGreen, 2 * c.s);
         }
 
         // the tooltip, and for a preset what it would change
         const char* help = "";
         std::string changes;
-        if (column == 1 && right == 0) {
+        if (column == 0 && left == kLook) {
             help = kPresetHelp[preset_pick];
-            changes = PresetDiff(pages, Preset(preset_pick));
+            // LOCAL (ETM): a look overwrites the settings on the right; say so (Play and Save keep them, closing does not)
+            changes = "Changes the settings on the right. Kept when you press Save or Play; close without either to undo. " +
+                      PresetDiff(pages, launch_look);  // LOCAL (ETM): v101 test: the look is already applied, so diff against the settings at open
         } else if (column == 1 && right >= 1 && right <= n) {
             help = shown[right - 1]->help;
         } else if (column == 1 && right == save_item) {
@@ -1773,7 +1858,8 @@ bool RunLauncher() {
             ChooseGameFile(g_dropped);
         }
         g_dropped.clear();
-        if (activate_left == 0) play = true;
+        if (activate_left == kLook) StepLook(1);
+        else if (activate_left == 0) play = true;
         else if (activate_left == 1) {  // LOCAL (ETM): the game file
             if (!in_game) open_setup = true;
         } else if (activate_left == 2) {  // LOCAL (ETM): the mods page
@@ -1900,13 +1986,17 @@ bool RunLauncher() {
                 if (++shot_page >= int(pages.size())) done = true;
             }
         }
-        if (FAILED(gfx.chain->Present(1, 0))) play = done = true;  // the display driver went: just start the game
-        else Sleep(1);
+        if (const HRESULT hr = gfx.chain->Present(1, 0); FAILED(hr)) {
+            LOGW("launcher: Present failed 0x%08lX, leaving (%s)", unsigned(hr), in_game ? "over the game" : "start the game");  // LOCAL (ETM): issue #5
+            play = done = true;  // the display driver went: just start the game
+        } else {
+            Sleep(1);
+        }
     }
 
     setup::Stop();
     launcher::StopMusic();
-    if (shot) play = false;  // LOCAL (ETM): ETM_LAUNCHER_SHOT never saves nor starts the game
+    if (shot || keys_on) play = false;  // LOCAL (ETM): ETM_LAUNCHER_SHOT never saves nor starts the game  // LOCAL (ETM): v101 test: nor ETM_LAUNCHER_KEYS
     input::SetRaw(false);
     if (tick_off > 0) input::Rumble(0, 0, 0);
     ImGui_ImplDX11_Shutdown();

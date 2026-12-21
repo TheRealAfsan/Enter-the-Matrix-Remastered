@@ -285,6 +285,16 @@ void EtmShortcutsUi() {
             ImGui::Text("Frame generation");
             ImGui::SameLine();
             ImGui::TextColored(fg ? kGreen : kGrey, "%s", fg ? "ON" : "OFF");
+            // LOCAL (ETM): latency stats: the setting and the time the game waits for the swap chain each frame (not
+            // input-to-photon latency, which cannot be measured without Reflex)
+            const bool ll = app::Get().low_latency;
+            ImGui::Text("Low latency");
+            ImGui::SameLine();
+            ImGui::TextColored(ll ? kGreen : kGrey, "%s", ll ? "ON" : "OFF");
+            if (ll && v.wait_ms >= 0) {
+                ImGui::SameLine();
+                ImGui::TextColored(kGrey, "(wait %.1f ms)", v.wait_ms);
+            }
         }
         ImGui::End();
     }

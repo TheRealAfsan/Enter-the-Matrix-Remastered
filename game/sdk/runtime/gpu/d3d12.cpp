@@ -600,6 +600,11 @@ private:
     std::vector<Query> counted_;  // since the last ClearReport
     std::deque<Report> reports_;
     bool tearing_ = false;
+    HANDLE latency_wait_ = nullptr;  // LOCAL (ETM): low latency (waitable swap chain, max latency 1); null when Off
+    UINT SwapFlags() const {  // LOCAL (ETM): low latency
+        return (tearing_ ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0u) |
+               (latency_wait_ ? DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT : 0u);
+    }
     uint64_t presents_ = 0;
     double fps_ = 0;
     std::chrono::steady_clock::time_point fps_t_ = std::chrono::steady_clock::now();
@@ -687,9 +692,24 @@ bool D3D12Backend::CreateSwapChain(HWND hwnd) {
     sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
     sd.BufferCount = kFrames;
     sd.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
-    sd.Flags = tearing_ ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0;
+    // LOCAL (ETM): low latency: ask for a waitable swap chain; if it cannot be made, fall back to the plain one
+    const bool want_low_latency = app::Get().low_latency;
+    if (want_low_latency) latency_wait_ = reinterpret_cast<HANDLE>(1);  // marks the flag for SwapFlags(), replaced below
+    sd.Flags = SwapFlags();
+    latency_wait_ = nullptr;
     ComPtr<IDXGISwapChain1> sc1;
-    if (FAILED(factory_->CreateSwapChainForHwnd(queue_.Get(), hwnd, &sd, nullptr, nullptr, &sc1))) {
+    HRESULT hr = factory_->CreateSwapChainForHwnd(queue_.Get(), hwnd, &sd, nullptr, nullptr, &sc1);
+    if (FAILED(hr) && want_low_latency) {  // LOCAL (ETM): low latency
+        LOGE("d3d12: waitable swap chain failed, low latency off");
+        sd.Flags = SwapFlags();
+        hr = factory_->CreateSwapChainForHwnd(queue_.Get(), hwnd, &sd, nullptr, nullptr, &sc1);
+    } else if (SUCCEEDED(hr) && want_low_latency) {
+        ComPtr<IDXGISwapChain2> sc2;  // LOCAL (ETM): low latency
+        if (SUCCEEDED(sc1.As(&sc2)) && SUCCEEDED(sc2->SetMaximumFrameLatency(1)))
+            latency_wait_ = sc2->GetFrameLatencyWaitableObject();
+        if (!latency_wait_) LOGE("d3d12: low latency not available");
+    }
+    if (FAILED(hr)) {
         LOGE("d3d12: no swap chain");
         return false;
     }
@@ -1963,6 +1983,21 @@ D3D12_SAMPLER_DESC StageSampler(const State& s, int i, const DrawTextures& stage
     uint32_t min = t[kTssMinFilter];
     uint32_t mip = t[kTssMipFilter];
     auto lin = [](uint32_t f) { return f >= kTexfLinear; };
+    // LOCAL (ETM): issue #8, an experiment for distant textures that shimmer. Both switches are off unless the environment
+    // sets them to 1, and then nothing below changes a sampler:
+    //   ETM_MIPFIX=1  a 2D texture that has more than one mip level and is filtered linearly gets linear filtering
+    //                 between its mip levels (and so the anisotropy the player chose), where the title asked for none
+    //   ETM_MIPLOG=1  logs each distinct texture once (up to 200 lines): size, levels, format, the filters the title asked for
+    static const bool mip_fix = [] { const char* e = std::getenv("ETM_MIPFIX"); return e && e[0] == '1'; }();
+    static const bool mip_log = [] { const char* e = std::getenv("ETM_MIPLOG"); return e && e[0] == '1'; }();
+    const uint32_t mip_title = mip;
+    const bool mip_2d = stages.info[i].kind == kTex2D && !stages.info[i].shadow;  // sv[i] is only read for a bound 2D stage
+    const UINT mip_levels = mip_2d ? stages.sv[i].Texture2D.MipLevels : 0;
+    bool mip_forced = false;
+    if (mip_fix && mip_levels > 1 && lin(min) && mip != kTexfLinear) {
+        mip = kTexfLinear;
+        mip_forced = true;
+    }
     D3D12_FILTER_TYPE fmin = lin(min) ? D3D12_FILTER_TYPE_LINEAR : D3D12_FILTER_TYPE_POINT;
     D3D12_FILTER_TYPE fmag = lin(mag) ? D3D12_FILTER_TYPE_LINEAR : D3D12_FILTER_TYPE_POINT;
     D3D12_FILTER_TYPE fmip = mip == kTexfLinear ? D3D12_FILTER_TYPE_LINEAR : D3D12_FILTER_TYPE_POINT;
@@ -1992,6 +2027,22 @@ D3D12_SAMPLER_DESC StageSampler(const State& s, int i, const DrawTextures& stage
                                          : D3D12_FILTER_COMPARISON_MIN_MAG_MIP_POINT;
         sd.ComparisonFunc = Cmp(s.rs[kRsShadowFunc]);
         sd.MaxAnisotropy = 0;
+    }
+    if (mip_log && mip_2d && stages.res[i]) {  // LOCAL (ETM): issue #8
+        static std::mutex log_lock;
+        static std::unordered_set<const void*> seen;
+        static int lines = 0;
+        std::lock_guard<std::mutex> lock(log_lock);
+        if (lines < 200 && seen.insert(stages.res[i]).second) {
+            const D3D12_RESOURCE_DESC rd = stages.res[i]->GetDesc();
+            const bool flagged = (mip_levels == 1 && rd.Width >= 64 && lin(min)) || (mip_levels > 1 && mip_title != kTexfLinear);
+            LOGR("mip: stage %d %llux%u levels %u fmt %u title min %u mag %u mip %u -> %s%s%s%s", i,
+                 static_cast<unsigned long long>(rd.Width), unsigned(rd.Height), unsigned(mip_levels), unsigned(stages.sv[i].Format),
+                 min, mag, mip_title, sd.Filter == D3D12_FILTER_ANISOTROPIC ? "anisotropic" : "plain",
+                 mip_forced ? " FIXED" : "", flagged ? " CANDIDATE" : "",
+                 mip_levels == 1 && rd.Width >= 64 && lin(min) ? " (one level)" : "");
+            if (++lines == 200) LOGR("mip: 200 lines logged, no more");
+        }
     }
     return sd;
 }
@@ -2600,7 +2651,7 @@ void D3D12Backend::ResizeSwap() {
         if (f.fence) WaitFence(f.fence);
     }
     for (auto& b : bb_) b.Reset();
-    swap_->ResizeBuffers(kFrames, w, h, DXGI_FORMAT_B8G8R8A8_UNORM, tearing_ ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0);
+    swap_->ResizeBuffers(kFrames, w, h, DXGI_FORMAT_B8G8R8A8_UNORM, SwapFlags());  // LOCAL (ETM): low latency (same flags as creation)
     CreateBackBufferViews();
     bb_w_ = w;
     bb_h_ = h;
@@ -2938,6 +2989,14 @@ void D3D12Backend::StopFrameGen() {
 
 void D3D12Backend::Present(const Surface& front) {
     PerfScope perf_present{g_perf.present};
+    // LOCAL (ETM): low latency: wait until the swap chain has room, so frames cannot queue (not while frame generation
+    // presents from its own thread; it then paces itself). Timeout so a minimised window cannot hang the game.
+    if (latency_wait_ && !framegen_on_) {
+        const auto lat_t = app::pace::Clock::now();  // LOCAL (ETM): latency stats
+        WaitForSingleObjectEx(latency_wait_, 100, TRUE);
+        app::pace::latency_wait_us.fetch_add(app::pace::Us(lat_t), std::memory_order_relaxed);  // LOCAL (ETM): latency stats
+        app::pace::latency_wait_n.fetch_add(1, std::memory_order_relaxed);                        // LOCAL (ETM): latency stats
+    }
     const auto pace_t = app::pace::Clock::now();  // LOCAL (ETM): pace line
     if (cap_.file) {
         FinishCapture(front);

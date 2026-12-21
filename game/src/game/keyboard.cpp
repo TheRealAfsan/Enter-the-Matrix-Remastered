@@ -288,13 +288,23 @@ void EtmKeyboardMerge(int port, input::Pad& p) {
     px = g_total_x; py = g_total_y;
     static bool had_pad = false;
     had_pad |= p.connected;
+    const bool last_before = g_last;  // LOCAL (ETM): item13
     if (PadUsed(p)) g_last = false;
     if (h.any || moved) g_last = true;
+    if (g_last != last_before) {  // LOCAL (ETM): item13: who is in charge, logged when it changes (at most 60 lines)
+        static int logged = 0;
+        if (logged++ < 60) LOGR("etm: item13 input: %s is in charge now", g_last ? "keyboard and mouse" : "the controller");
+    }
     // no controller at all, or the keyboard is in use: the game sees one plugged in. A controller that drops out while it
     // is being used still gets the game's own "reconnect" message
     if (!had_pad || g_last) p.connected = true;
     const Place at = Where();
-    g_grab = g_last && at.playing && !menu_open;
+    {  // LOCAL (ETM): issue #10: when the mouse takes over with the pointer still, no WM_SETCURSOR comes by itself: ask for one
+        const bool was = g_grab;
+        g_grab = g_last && at.playing && !menu_open;
+        if (g_grab && !was)
+            if (HWND w = static_cast<HWND>(app::Window())) PostMessageW(w, WM_SETCURSOR, reinterpret_cast<WPARAM>(w), MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
+    }
     const int wheel = WheelPress();
     if (!g_last) return;
     // what Esc does is settled when it goes down: held on, it must not close the menu it just opened
@@ -359,6 +369,8 @@ namespace {
 using namespace app::launcher;
 RegisterRow r_kb("Game", Toggle("Keyboard and mouse", &etm_keyboard,
                                 "Play with keyboard and mouse as well as the controller; whichever you touched last is in charge."));
-RegisterRow r_ms("Game", Steps("Mouse sensitivity", &etm_mouse_sensitivity, Range(20, 300, 10),
+// LOCAL (ETM): item15: the slider stopped at 300 while the code takes up to 400 (low-DPI mice and laptops are slow at 100): the same
+// scale as before, so every saved value means the same
+RegisterRow r_ms("Game", Steps("Mouse sensitivity", &etm_mouse_sensitivity, Range(20, 400, 10),
                                [](uint32_t v) { return std::to_string(v) + " %"; }, "How far the mouse turns the view."));
 }  // namespace

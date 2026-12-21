@@ -60,7 +60,8 @@ struct Settings {
     bool launcher_music = true;             // LOCAL (ETM): launcher_music.cpp
     uint32_t stats_overlay = 0;             // LOCAL (ETM): on the picture, F4: 0 off, 1 frame rate, 2 everything
     bool frame_generation = false;          // LOCAL (ETM): F3 (Direct3D 12 only), gpu\framegen.h
-    bool motion_blur = false;               // LOCAL (ETM): camera motion blur, F2 (Direct3D 12 only)
+    bool low_latency = false;               // LOCAL (ETM): low latency: Direct3D 12 waitable swap chain, read at start
+    bool motion_blur = false;             // LOCAL (ETM): camera motion blur, F2 (Direct3D 12 only)
     // LOCAL (ETM): post effects on the 3D scene, under the HUD (Direct3D 12 only); ETM_FX_* override them
     bool fx_antialiasing = false;                        // FXAA
     ColourGrade fx_colour_grade = ColourGrade::Original;
@@ -90,6 +91,7 @@ uint32_t ScreenRefreshRate();  // LOCAL (ETM): the game window's monitor's, 0 un
 struct LiveStats {
     double fps = 0, shown = 0, ms = 0, low = 0, worst_ms = 0, cpu = 0, gpu = -1, ram_gb = 0, vram_gb = 0;
     uint32_t width = 0, height = 0;
+    double wait_ms = -1;  // LOCAL (ETM): latency stats: average ms per frame in the low latency wait; -1 when it is not waiting
     std::string gpu_name;
 };
 LiveStats ReadLiveStats();

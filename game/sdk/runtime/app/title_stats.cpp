@@ -250,6 +250,14 @@ void Run(HWND hwnd) {
                 LogPace();
             }
         }
+        {   // LOCAL (ETM): latency stats: average wait per frame over the last interval (about 1 s)
+            static uint64_t prev_us = 0, prev_n = 0;
+            uint64_t us = pace::latency_wait_us.load(std::memory_order_relaxed);
+            uint64_t n = pace::latency_wait_n.load(std::memory_order_relaxed);
+            live.wait_ms = n > prev_n ? double(us - prev_us) / double(n - prev_n) / 1000.0 : -1.0;
+            prev_us = us;
+            prev_n = n;
+        }
         double gpu_percent = usage.Read();
         live.gpu = gpu_percent;
         live.ram_gb = double(mem.PrivateUsage) / kGb;
