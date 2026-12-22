@@ -2,6 +2,7 @@
 // Copy to game\src\game\ after applying input_pad_type.patch. Text is changed in memory only.
 // Hook: 0x148DE0 (get string: thiscall, ecx = text table, args id, params*; returns UTF-16LE).
 // ETM_BUTTON_PROMPTS=0 switches it off; ETM_PAD_NAMES=ps5|ps4|xbox|switch forces the names (self-tests).
+#include <atomic>
 #include <cstdlib>
 #include <cstring>
 #include <map>
@@ -136,6 +137,8 @@ uint32_t GuestCopy(const std::u16string& s) {
 
 }  // namespace
 
+std::atomic<bool> g_etm_title_prompt{false};  // LOCAL (ETM): issue #19: the title screen's "Press ESC to Begin" text was looked up
+
 X86_FUNC(sub_00148DE0) {
     const uint32_t table = ctx.ecx;
     __imp__sub_00148DE0(ctx, base);
@@ -158,6 +161,7 @@ X86_FUNC(sub_00148DE0) {
             static const std::u16string key = u"Press START";
             if (const size_t at = s.find(key); at != std::u16string::npos &&
                 (at + key.size() >= s.size() || !Upper(s[at + key.size()]))) {
+                if (keys && s.find(u"Begin") != std::u16string::npos) g_etm_title_prompt = true;  // LOCAL (ETM): issue #19
                 s.replace(at + 6, 5, keys ? u"ESC" : kNames[fam - 1].start);
                 if (const uint32_t va = GuestCopy(s)) ctx.eax = va;
                 return;

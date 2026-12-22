@@ -1,0 +1,31 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Enter the Matrix",
+  "project": "Enter the Matrix Remastered",
+  "system": "Xbox",
+  "type": "recomp",
+  "status": "released",
+  "targets": [
+    "Windows"
+  ],
+  "toolchain": "XboxXBERecomp",
+  "approach": "Static recompilation of the original Xbox default.xbe, built on the player's own PC from their own disc image.",
+  "original": {
+    "region": "USA",
+    "revision": "Rev 1",
+    "sha1": "b0c5a9feebef7268e97ba7a32a2b3723785be690"
+  },
+  "launchers": [
+    {
+      "path": "recomplauncher.json",
+      "format": "RecompLauncher"
+    }
+  ],
+  "maintainers": [
+    {
+      "name": "TheRealAfsan",
+      "link": "https://github.com/TheRealAfsan"
+    }
+  ],
+  "notes": "Ultrawide, frame generation, free camera, controller and keyboard/mouse, optional HD textures. The disc must be an xiso image of the USA Rev 1 disc; no game files are included."
+}
