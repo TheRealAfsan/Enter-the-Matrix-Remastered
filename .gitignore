@@ -3,6 +3,7 @@
 /*
 !/.gitignore
 !/BUGS.md
+!/.recomp.json
 !/CHANGELOG.md
 !/README.md
 !/LICENSE

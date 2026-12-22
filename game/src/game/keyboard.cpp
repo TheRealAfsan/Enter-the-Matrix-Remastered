@@ -34,6 +34,7 @@
 bool etm_keyboard = true;
 uint32_t etm_mouse_sensitivity = 100;
 uint32_t etm_mouse_smoothing = 2;  // LOCAL (ETM): hotfix mouse: 0 Off, 1 Low, 2 Original (the game's own camera ease)
+extern std::atomic<bool> g_etm_title_prompt;  // LOCAL (ETM): issue #19, button_prompts.cpp
 bool etm_game_loaded = false;
 
 bool EtmPaused();  // quicksave.cpp
@@ -311,8 +312,13 @@ void EtmKeyboardMerge(int port, input::Pad& p) {
     if (!g_last) return;
     // what Esc does is settled when it goes down: held on, it must not close the menu it just opened
     static Esc esc = Esc::None;
+    if (h.k[kSpace] || h.k[kEnter] || at.playing) g_etm_title_prompt = false;  // LOCAL (ETM): issue #19: the title screen is left, the flag is stale
     if (!h.k[kEsc]) esc = Esc::None;
-    else if (esc == Esc::None) esc = at.playing || at.cutscene || at.paused ? Esc::Start : Esc::Back;
+    else if (esc == Esc::None) {
+        // LOCAL (ETM): issue #19: on the title screen ("Press ESC to Begin") Esc is the Start button, not Back
+        const bool title = g_etm_title_prompt.exchange(false);
+        esc = title || at.playing || at.cutscene || at.paused ? Esc::Start : Esc::Back;
+    }
     if (esc == Esc::Start) p.buttons |= bStart;
     if (esc == Esc::Back) p.analog[aB] = 0xFF;
     if (!at.playing) return Menu(h, wheel, p);

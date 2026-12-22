@@ -2,6 +2,14 @@
 
 Newest first. Each version has its own page on the [Releases page](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/releases).
 
+## v1.0.4
+
+### Fixed
+- **Esc did nothing on the title screen (#19).** "Press Esc to Begin" now works; Esc was treated as Back there. Not yet confirmed by a real key press on my side.
+
+### Added
+- `.recomp.json`, so the recomp.board list shows the project's release, disc, launcher file and status (#20).
+
 ## v1.0.3
 
 ### Fixed
