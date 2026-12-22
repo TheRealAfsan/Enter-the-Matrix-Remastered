@@ -2,6 +2,14 @@
 
 Newest first. Each version has its own page on the [Releases page](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/releases).
 
+## v1.0.3
+
+### Fixed
+- **Achievements counted as Casual (#11).** The game wrongly told Recomp Launcher a savegame had been loaded at every level start, so the Niobe and Ghost character achievements came up as Casual. Old Casual marks stay unless you delete `achievements.json`.
+
+### New (experimental)
+- **Mouse smoothing (#12):** Off / Low / Original on the Game page. Shortens the camera's ease after you stop moving the mouse. Original is unchanged; the gamepad is not affected. Not measured, feedback wanted.
+
 ## v1.0.2
 
 ### Fixed
