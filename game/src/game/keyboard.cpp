@@ -33,6 +33,7 @@
 
 bool etm_keyboard = true;
 uint32_t etm_mouse_sensitivity = 100;
+uint32_t etm_mouse_smoothing = 2;  // LOCAL (ETM): hotfix mouse: 0 Off, 1 Low, 2 Original (the game's own camera ease)
 bool etm_game_loaded = false;
 
 bool EtmPaused();  // quicksave.cpp
@@ -374,4 +375,11 @@ RegisterRow r_kb("Game", Toggle("Keyboard and mouse", &etm_keyboard,
 // scale as before, so every saved value means the same
 RegisterRow r_ms("Game", Steps("Mouse sensitivity", &etm_mouse_sensitivity, Range(20, 400, 10),
                                [](uint32_t v) { return std::to_string(v) + " %"; }, "How far the mouse turns the view."));
+// LOCAL (ETM): hotfix mouse: issue #12
+RegisterRow r_msm("Game", Choice("Mouse smoothing", &etm_mouse_smoothing, {"Off", "Low", "Original"},
+                                 "Off: the view turns exactly with the mouse and stops the moment it stops. Low: a very short ease. "
+                                 "Original: the game's own camera ease (about 0.1 s of drift). Controller sticks are not affected."));
+struct MouseDefaults {  // LOCAL (ETM): hotfix mouse: covered by "reset to defaults"
+    MouseDefaults() { AddResetter([] { etm_mouse_smoothing = 2; }); }
+} g_mouse_defaults;
 }  // namespace
