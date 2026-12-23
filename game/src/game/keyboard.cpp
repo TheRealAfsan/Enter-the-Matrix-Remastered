@@ -316,7 +316,15 @@ void EtmKeyboardMerge(int port, input::Pad& p) {
     if (!h.k[kEsc]) esc = Esc::None;
     else if (esc == Esc::None) {
         // LOCAL (ETM): issue #19: on the title screen ("Press ESC to Begin") Esc is the Start button, not Back
-        const bool title = g_etm_title_prompt.exchange(false);
+        // the text flag proved unreliable: the first Esc before any accept key or play is the title's Start
+        static int firstEsc = 3;  // intro skips may use presses up
+        if (h.k[kSpace] || h.k[kEnter] || at.playing) firstEsc = 0;
+        const bool title = g_etm_title_prompt.exchange(false) || firstEsc > 0;
+        if (firstEsc > 0) firstEsc--;
+        {  // LOCAL (ETM): issue #19: what Esc found, for the first presses
+            static int n = 0;
+            if (n++ < 30) LOGR("etm: Esc down: title flag %d, playing %d cutscene %d paused %d", int(title), int(at.playing), int(at.cutscene), int(at.paused));
+        }
         esc = title || at.playing || at.cutscene || at.paused ? Esc::Start : Esc::Back;
     }
     if (esc == Esc::Start) p.buttons |= bStart;
