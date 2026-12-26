@@ -2,6 +2,11 @@
 
 Newest first. Each version has its own page on the [Releases page](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/releases).
 
+## v1.0.7
+
+### Fixed
+- First person aiming: the camera kept moving up or down after you stopped the mouse (#21). Fixed in v1.0.6's follow-up; up and down are still faster than before. Not yet tested in a play session.
+
 ## v1.0.6
 
 ### Added

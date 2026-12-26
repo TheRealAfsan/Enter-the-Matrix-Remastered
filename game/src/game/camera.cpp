@@ -863,13 +863,8 @@ X86_FUNC(sub_00193190) {
             WriteFloat(look_y_va, std::clamp(look_y * sensitivity, -1.0f, 1.0f));
         }
         if (mouse_x != 0) Turn(ctx, w.character, mouse_x);
-        {  // LOCAL (ETM): issue #21: the look value tops out at 1 a tick: what does not fit is carried, not lost (up and down were slow)
-            static float pending = 0;
-            pending = std::clamp(pending + mouse_y, -40.0f, 40.0f);
-            const float v = std::clamp(pending * kMousePitch, -1.0f, 1.0f);
-            pending -= v / kMousePitch;
-            if (v != 0) WriteFloat(look_y_va, v);
-        }
+        // LOCAL (ETM): issue #21: the look value is a speed, not a distance: no carry-over (it kept going after the mouse stopped)
+        if (mouse_y != 0) WriteFloat(look_y_va, std::clamp(mouse_y * kMousePitch, -1.0f, 1.0f));
         return;
     }
     if (!third) {
