@@ -2,6 +2,15 @@
 
 Newest first. Each version has its own page on the [Releases page](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/releases).
 
+## v1.0.6
+
+### Added
+- **Quit from the keyboard or controller (#22).** Press Ctrl+Q, or hold View and Menu on the controller for 2 seconds. Checked with a real key press.
+
+### Fixed
+- First person aiming: moving the mouse up and down was slow, because fast movement was cut off. The rest is now carried over (#21). Not yet tested in a play session.
+- Ghost's car gun: the vertical aim was upside down. It now follows the game's own invert option and the Invert look setting (#21). Not yet tested in a play session.
+
 ## v1.0.5
 
 ### Fixed

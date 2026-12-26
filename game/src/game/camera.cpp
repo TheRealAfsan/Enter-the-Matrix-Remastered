@@ -52,7 +52,7 @@ constexpr float kYawSpeed = 190.0f, kPitchSpeed = 120.0f;  // degrees per second
 constexpr float kPitchDown = -50.0f, kPitchUp = 30.0f;
 constexpr float kTurnSpeed = 800.0f, kReverseSpeed = 1500.0f;  // body toward the stick, degrees per second
 constexpr float kLookDeadZone = 0.15f, kMoveDeadZone = 0.25f, kRunFrom = 0.75f;
-constexpr float kMousePitch = 0.5f;  // LOCAL (ETM): first person, look value for a degree of mouse in one tick
+constexpr float kMousePitch = 1.0f;  // LOCAL (ETM): first person, look value for a degree of mouse in one tick
 constexpr uint16_t kRightThumb = 0x80;
 
 constexpr uint32_t kBitForward = 0x1, kBitRun = 0x40, kBitWalk = 0x80, kBitNewDirection = 0x100, kBitLook = 0x20000000;
@@ -863,7 +863,13 @@ X86_FUNC(sub_00193190) {
             WriteFloat(look_y_va, std::clamp(look_y * sensitivity, -1.0f, 1.0f));
         }
         if (mouse_x != 0) Turn(ctx, w.character, mouse_x);
-        if (mouse_y != 0) WriteFloat(look_y_va, std::clamp(mouse_y * kMousePitch, -1.0f, 1.0f));
+        {  // LOCAL (ETM): issue #21: the look value tops out at 1 a tick: what does not fit is carried, not lost (up and down were slow)
+            static float pending = 0;
+            pending = std::clamp(pending + mouse_y, -40.0f, 40.0f);
+            const float v = std::clamp(pending * kMousePitch, -1.0f, 1.0f);
+            pending -= v / kMousePitch;
+            if (v != 0) WriteFloat(look_y_va, v);
+        }
         return;
     }
     if (!third) {

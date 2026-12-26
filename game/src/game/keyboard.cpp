@@ -35,6 +35,7 @@ bool etm_keyboard = true;
 uint32_t etm_mouse_sensitivity = 100;
 uint32_t etm_mouse_smoothing = 2;  // LOCAL (ETM): hotfix mouse: 0 Off, 1 Low, 2 Original (the game's own camera ease)
 extern std::atomic<bool> g_etm_title_prompt;  // LOCAL (ETM): issue #19, button_prompts.cpp
+extern bool etm_invert_look_y;  // camera.cpp
 bool etm_game_loaded = false;
 
 bool EtmPaused();  // quicksave.cpp
@@ -307,6 +308,17 @@ void EtmKeyboardMerge(int port, input::Pad& p) {
         g_grab = g_last && at.playing && !menu_open;
         if (g_grab && !was)
             if (HWND w = static_cast<HWND>(app::Window())) PostMessageW(w, WM_SETCURSOR, reinterpret_cast<WPARAM>(w), MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
+    }
+    {  // LOCAL (ETM): issue #22: quit from the keyboard (Ctrl+Q) or the controller (hold View and Menu for 2 seconds)
+        static double hold = 0;
+        const bool pad_quit = (p.buttons & bStart) && (p.buttons & bBack);
+        const bool key_quit = Focused() && (GetAsyncKeyState(VK_CONTROL) & 0x8000) && (GetAsyncKeyState('Q') & 0x8000);
+        if (pad_quit) { if (hold == 0) hold = Now(); } else hold = 0;
+        if (key_quit || (hold && Now() - hold > 2.0)) {
+            hold = 0;
+            LOGR("etm: quit shortcut");
+            if (HWND w = static_cast<HWND>(app::Window())) PostMessageW(w, WM_CLOSE, 0, 0);
+        }
     }
     const int wheel = WheelPress();
     if (!g_last) return;

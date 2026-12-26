@@ -8,7 +8,9 @@ void Vehicle(const Held& h, int, const Place&, float mx, float my, input::Pad& p
     auto press = [&](bool on, int a) { if (on) p.analog[a] = 0xFF; };
     if (!Driver()) {
         const float x = std::clamp(mx + float(h.k[D]) - float(h.k[A]), -1.0f, 1.0f);
-        const float y = std::clamp(-my + float(h.k[W]) - float(h.k[S]), -1.0f, 1.0f);
+        // LOCAL (ETM): issue #21: the gunner's stick is flight style (up is down) unless the game's own invert option is on
+        const float flip = (kernel::R32(0x376FE4) != 0) != etm_invert_look_y ? 1.0f : -1.0f;
+        const float y = flip * std::clamp(-my + float(h.k[W]) - float(h.k[S]), -1.0f, 1.0f);
         if (x != 0 || y != 0) { p.lx = int16_t(x * 32767.0f); p.ly = int16_t(y * 32767.0f); }
         press(h.k[kLmb] || h.k[kSpace], aA);
         press(h.k[V] || h.k[kRmb], aX);
