@@ -272,6 +272,8 @@ void EtmMouseLook(float& right, float& up) {
     g_dx = g_dy = 0;
 }
 
+bool EtmKeyBackstep() { return etm_keyboard && Focused() && (GetAsyncKeyState('Z') & 0x8000) != 0; }  // LOCAL (ETM): issue #21
+
 float EtmMouseStick() {
     std::lock_guard lock(g_mu);
     float x, y;

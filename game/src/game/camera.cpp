@@ -822,14 +822,7 @@ X86_FUNC(sub_00193190) {
     owed -= ticks / 60.0f;
     const float look_dt = ticks / 60.0f;
     const input::Pad pad = input::Poll(0);
-    {  // LOCAL (ETM): issue #21: from standing still, the stick straight back is the original backward step (ladders, narrow places)
-        static bool backstep = false;
-        float bx, by;
-        const float bmove = Stick(pad.lx, pad.ly, kMoveDeadZone, bx, by);
-        if (bmove == 0 || !free_move) backstep = backstep && bmove > 0 && !free_move;
-        else if (!m.gait && g.live && std::fabs(Wrap(g.yaw + std::atan2(bx, by) / kRad - Heading(w.character))) > 135.0f) backstep = true;
-        if (backstep) free_move = false;
-    }
+    if (EtmKeyBackstep()) free_move = false;  // LOCAL (ETM): issue #21: Z held: the original tank controls, to back off a ladder
     const bool r3 = (pad.buttons & kRightThumb) != 0, r3_pressed = r3 && !g.r3;
     g.r3 = r3;
 

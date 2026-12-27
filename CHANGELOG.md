@@ -2,6 +2,14 @@
 
 Newest first. Each version has its own page on the [Releases page](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/releases).
 
+## v1.0.9
+
+### Added
+- **Walk backwards key (#21).** Hold Z to switch free camera off while you walk, so you can back off a ladder or out of a narrow corridor. Let go and free camera is back.
+
+### Changed
+- Pushing straight back from standing still no longer does the backward step on its own (v1.0.8). It made free camera feel odd afterwards. Use Z instead.
+
 ## v1.0.8
 
 ### Fixed
