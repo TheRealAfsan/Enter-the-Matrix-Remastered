@@ -2,6 +2,11 @@
 
 Newest first. Each version has its own page on the [Releases page](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/releases).
 
+## v1.0.8
+
+### Fixed
+- **Stuck at the bottom of a ladder (#21).** With free camera on, every direction made the character face the camera and climb back up. Now, from standing still, pushing the stick or key straight back does the original backward step. Not yet tested on a ladder.
+
 ## v1.0.7
 
 ### Fixed
