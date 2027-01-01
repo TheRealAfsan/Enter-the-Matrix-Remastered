@@ -208,7 +208,7 @@ I'll be honest about that second line. I wrote those from studying the game's co
 
 # ⚡ Performance
 
-About 60 fps on foot before frame generation, on an RTX 5080. Driving, menus and films run at 30, as the game was made, and frame generation smooths those out.
+The original game is locked to 60 fps on foot and 30 in driving, menus and films, and its speed depends on that. Frame generation (F3) draws extra pictures in between, up to your monitor's refresh rate: about 360 a second on a 360 Hz screen with an RTX 5080.
 
 Shaders are saved as you play, so there are fewer hitches the second time round.
 
