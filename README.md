@@ -1,4 +1,4 @@
-# Enter the Matrix Remastered 2003 v1.0.2 is out!
+# Enter the Matrix Remastered 2003 is out!
 
 **Native PC: Ultrawide, 360 fps, full 360° camera, 7000+ HD textures, new shadow system, DualSense support, Quick Saves/Loads, 48 achievements, fixed the original game and much more!**
 
@@ -10,7 +10,7 @@ I've been working so so hard on this one. I've learned a few lessons after my fi
 
 I loved this game and it never got the version it deserved, so I've been rebuilding the original Xbox game as a native Windows program. It's not an emulator.
 
-**Download:** [Releases page](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/releases/tag/v1.0)
+**Download:** [latest version](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/releases/latest) (the HD textures are [further down](#-downloads))
 
 **Recomp Launcher:** Submitted, will update soon when approved.
 
@@ -25,6 +25,8 @@ I loved this game and it never got the version it deserved, so I've been rebuild
 The original mostly kept the camera behind you, and the right stick put you in first person. Now the right stick gives you a full 360° third-person camera, on foot, whenever you like.
 
 It pulls in at walls and pillars, swings over the shoulder in tight spaces, and stays out of characters' bodies in fights. Sensitivity and invert are in the launcher. If you want the old camera, press F8 to switch back at any time.
+
+Stuck at the bottom of a ladder or in a narrow corridor on keyboard? Hold Z together with S to walk straight backwards. Let go of Z and free camera is back. I haven't tested this on a ladder yet.
 
 *Yes I fixed the camera, full 360 movement, you can now see the front and back of your character, that tank camera was awful but you can get it back with a press of a button!*
 
@@ -51,7 +53,7 @@ On 21:9 you see more of the world, not a stretched picture. Health and focus mov
 It doesn't stop at gameplay:
 
 - **Cutscenes:** switch on Ultrawide cutscenes in the launcher and the in-game scenes fill the whole screen too.
-- **Story films:** the live-action films had black bars baked into them. Those are gone, so they fill a 21:9 screen at the right shape.
+- **Story films:** the live-action films had black bars baked into them. Those are gone, so they fill a 21:9 screen at the right shape. On 16:9 the baked-in bars are gone too.
 
 Your resolution, refresh rate and screen shape are picked up automatically. There's a 32:9 setting as well, but I don't own one, so tell me how it looks.
 
@@ -85,7 +87,7 @@ You choose how many characters cast one in the launcher. This is for playing on 
 - Colour looks: Original, a green Matrix look, or higher contrast
 - Render scale from 25% to 200%
 
-F6 swaps between Original, Remastered and Ultra while you play, so you can compare on the spot. None of it touches the HUD or menus.
+F6 swaps the effects between Original, Remastered and Ultra while you play, so you can compare on the spot. The LOOK switch in the launcher does the same and also sets the render scale, ultrawide and camera to match. None of it touches the HUD or menus.
 
 ![Ambient occlusion off and on (F7)](docs/images/05_ambient_occlusion.jpg)
 *Ambient occlusion off and on (F7)*
@@ -106,6 +108,8 @@ F6 swaps between Original, Remastered and Ultra while you play, so you can compa
    - Left click to fire, hold right click to lock on
    - Shift for Focus, Space to jump, Q to punch, E to kick
    - Mouse wheel or Tab for weapons, V for first person
+   - F for action, G for your second weapon, middle click to throw, Ctrl to walk
+   - Mouse sensitivity up to 400%, and an experimental Mouse smoothing setting (Off, Low or Original) if the camera drifts after you stop the mouse
 
 It covers the menus and driving as well.
 
@@ -120,14 +124,14 @@ It covers the menus and driving as well.
 
 ## Change every button
 
-The launcher has a Controls page for controller and for keyboard and mouse. Pick an action, press the button you want, done. If that button is already taken, the two swap. It saves, and you can reset it.
+Choose CONTROLS in the launcher. There's a Gamepad page and a Keyboard page. Pick an action, press the button you want, done. If that button is already taken, the two swap. It saves, and you can reset it.
 
 ![Controls page in the launcher](docs/images/14_launcher_gamepad.jpg)
-*Controls page in the launcher, customise to your hearts content. Did I mention M&K support too?*
+*Gamepad page in the launcher, customise to your hearts content. Did I mention M&K support too?*
 
 ## A launcher that does the work for you
 
-The whole thing works from the controller, with music and a little vibration as you move around. You get pages for display, graphics, controls, audio, game, language, saves and mods.
+The whole thing works from the controller, with music and a little vibration as you move around. You get pages for display, graphics, controls, gamepad, keyboard, audio, game, mods, language and saves. The LOOK switch on the left picks Original, Remastered or Ultra in one go.
 
 The part I'm most pleased with is loading the game. It tells you exactly which disc you need, checks all 2,140 files on it, then prepares the game, each with its own progress bar. If one file is damaged, it tells you which one. If you give it the PS2 version, it says so.
 
@@ -156,11 +160,13 @@ It uses the game's own checkpoints, so you return to the start of that section, 
 
 ## 48 achievements
 
-Missions, kills, accuracy, stealth, focus, driving, and playing as both Niobe and Ghost, all with pop-ups. "There Is No Spoon, Only Aim" wants 95% accuracy in a mission. Good luck.
+Missions, kills, accuracy, stealth, focus, driving, and playing as both Niobe and Ghost, all with pop-ups. "There Is No Spoon, Only Aim" wants 95% accuracy in a mission. Good luck. If you start the game from Recomp Launcher, they show up there as well.
+
+**Heads up:** a player found that the 36 achievements based on mission results (kills, accuracy, stealth, focus, driving and so on) don't unlock at the moment ([#29](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/issues/29)). The ones for characters and for reaching levels do.
 
 ## Cheats, if you fancy it
 
-Infinite health (Ctrl+F2), focus (Ctrl+F4) and ammo (Ctrl+F6). There are also optional finished saves for Niobe and Ghost that open the level select without touching your own saves. The normal achievements don't unlock while you cheat.
+Infinite health (Ctrl+F2), focus (Ctrl+F4) and ammo (Ctrl+F6). There are also optional finished saves for Niobe and Ghost that open the level select without touching your own saves. In Recomp Launcher, anything you unlock with a cheat on counts as Casual.
 
 ![The shortcut menu (H)](docs/images/03_shortcuts_overlay.jpg)
 *The same menu lists the cheats: Ctrl+F2 health, Ctrl+F4 focus, Ctrl+F6 ammo. The shortcut menu (H): every key and whether it is on*
@@ -170,7 +176,10 @@ Infinite health (Ctrl+F2), focus (Ctrl+F4) and ammo (Ctrl+F6). There are also op
 - H shows every shortcut and whether it's on
 - F4 shows FPS, or full stats: frame time, 1% low, CPU, GPU and memory
 - F11 or Alt+Enter for fullscreen and windowed
+- Ctrl+Q quits the game, or hold View and Menu (Create and Options) on the controller for 2 seconds
 - Skip the start-up logos
+- Low latency option on the Graphics page (off by default, Direct3D 12 only). It mainly helps when your graphics card is maxed out. I haven't measured how much it saves
+- Recomp Launcher can change 22 of the settings from its own screen
 - English, French, German, Italian, Spanish and Korean text (some is still rough)
 - Direct3D 12, with Direct3D 11 and Vulkan as backups (the new effects and frame generation need 12)
 
@@ -192,7 +201,7 @@ Small text and icons had their own upscaling model, so they stay clean instead o
 
 It keeps the look. It's the original art, made sharper. Nothing has been redrawn or swapped for something else.
 
-It's optional. It's a separate download, so the main one stays small. Switch it on or off in the launcher.
+It's optional. It's a separate download, so the main one stays small. Switch it on or off in the launcher, under MODS.
 
 You can make your own. The port can save out the game's textures. Change one, drop it in the replacement folder and it appears in the game without a restart.
 
@@ -217,13 +226,13 @@ Shaders are saved as you play, so there are fewer hitches the second time round.
 
 # 📦 Downloads
 
-Everything is on the [Releases page](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/releases). The newest port is v1.0.2; the HD files are on the v1.0 and v1.0.1 pages. Patch notes for every version are in [CHANGELOG.md](CHANGELOG.md).
+The newest port is always on the [latest release page](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/releases/latest). The HD files don't change with every version, so they stay on older pages, linked below. Patch notes for every version are in [CHANGELOG.md](CHANGELOG.md).
 
 | File | What it is | Size |
 |---|---|---|
-| Enter the Matrix Remastered | The port and launcher. You need this one. | about 86 MB |
-| HD Pack Fix 1 | Optional, needs the HD Texture Pack. Cleaned fonts, HUD and small icons. Unzip over the HD pack. | 694 MB |
-| HD Texture Pack | Optional. 7,667 textures, about 5 GB once unpacked. Comes in 3 parts because GitHub limits each file to 2 GB. | about 1.6 GB per part, 3 parts |
+| [Enter the Matrix Remastered](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/releases/latest) | The port and launcher. You need this one. | about 86 MB |
+| [HD Pack Fix 1](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/releases/tag/v1.0.1) | Optional, needs the HD Texture Pack. Cleaned fonts, HUD and small icons. Unzip over the HD pack. | 694 MB |
+| [HD Texture Pack](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/releases/tag/v1.0) | Optional. 7,667 textures, about 5 GB once unpacked. Comes in 3 parts because GitHub limits each file to 2 GB. | about 1.6 GB per part, 3 parts |
 
 # 🤔 There's another port on Recomp Launcher, so why this one?
 
@@ -235,7 +244,7 @@ There is, and fair play to them. Getting this game running at all is hard work. 
 | Graphics | Direct3D 12, 11 and Vulkan | Direct3D 11 |
 | Testing so far | Levels across the entire game tested | "Only the first level has had real testing" |
 | HDR | No | Yes |
-| Linux | No | Experimental |
+| Linux | No (see [Community builds](#community-builds)) | Experimental |
 
 On top of that, this one has the frame generation, new shadows, HD texture pack, quick saves, achievements, button remapping and disc check you've just read about. If you need HDR or Linux today, go with theirs. For everything else, give mine a go.
 
@@ -287,7 +296,15 @@ This port is built from the Xbox version, not the PC release's code, so I can't 
 - Cheats can freeze the game or block progress in a few places. Turn them off if you get stuck. I advise you activate your cheats before launching for now.
 - The camera can lose sight of you for a few seconds when you're tight against a wall.
 - Some letters are missing in some languages.
-- Keyboard and mouse has had far less testing than controller.
+- Keyboard and mouse has had far less testing than controller. The arrow keys always pick weapons, even if you put movement on them ([#28](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/issues/28)).
+- Ctrl+Q quits the game. Ctrl is also walk and Q is punch, so don't punch while you hold walk, or change one of the keys.
+- Distant textures can flicker in the Post Office.
+- A player reports that 36 of the 48 achievements don't unlock ([#29](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/issues/29)).
+- The game can crash at startup with Skip intro on ([#23](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/issues/23)). If that happens to you, turn Skip intro off on the Game page.
+- It can also crash if you skip through the scene after picking a level ([#26](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/issues/26)).
+- The story films show no subtitles on Direct3D 12 ([#25](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/issues/25)). Direct3D 11 and Vulkan show them.
+- With VSync on, some PCs drop from 60 to 45 fps ([#24](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/issues/24)). Turning VSync off avoids it, but you get tearing.
+- In-game cutscenes can run slower than their sound on some PCs ([#16](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/issues/16)).
 
 Reporting a bug? Tell me the level, the character, what you were doing and your graphics card, and attach the newest file from the logs folder.
 
@@ -304,8 +321,8 @@ Reporting a bug? Tell me the level, the character, what you were doing and your 
 # 📀 What you need
 
 - Windows 64-bit, and a graphics card with Direct3D 12 for the full experience
-- **Your own copy of Enter the Matrix for the original Xbox, USA version (Rev 1)**, as an **xiso** disc image (a `.xiso.iso` file, about 5.2 GB). A regular .iso of a different size will not work.
-  - To check yours: it should be **5,183,766,528 bytes** and have this SHA-1: `b0c5a9feebef7268e97ba7a32a2b3723785be690`. In PowerShell: `Get-FileHash "C:\path\to\your.xiso.iso" -Algorithm SHA1`
+- **Your own copy of Enter the Matrix for the original Xbox, USA version (Rev 1)**, as an **xiso** disc image (a `.xiso.iso` file, about 5.2 GB)
+  - To check yours: mine is **5,183,766,528 bytes**. The launcher then checks every file on the disc for you, and tells you if one is wrong. You don't need to compare a SHA-1 yourself. Images with and without the "media patch" both work.
 
 PS2, GameCube, PC and other Xbox regions won't work. No game files are included and I can't help you find them. This is a fan project, not connected to the game's owners.
 
@@ -322,19 +339,20 @@ Afsan
 
 1. Download the port and unzip it into its own folder. Don't run it from inside the zip.
 2. Open `EnterTheMatrix.exe`. Windows may warn you because it's a new program.
-3. Choose **LOAD GAME FILE**, then **CHOOSE ISO**, and pick your Xbox **xiso** (`.xiso.iso`, about 5.2 GB). If it is refused, check its size and SHA-1 against the ones in "What you need" above.
+3. Choose **LOAD GAME FILE**, then **CHOOSE ISO**, and pick your Xbox **xiso** (`.xiso.iso`, about 5.2 GB). If it is refused, the launcher says why. "What you need" above has the details.
 4. Wait for the three green ticks: game file, file integrity, prepare the game. This took about half a minute on my PC (9800X3D) and will be longer on slower ones. You only do it again after an update.
-5. Pick a look: Original, Remastered or Ultra.
-6. Press **PLAY**. In the game, H shows the shortcuts and F1 brings the launcher back.
+5. Pick a look with the LOOK switch on the left: Original, Remastered or Ultra.
+6. Press **PLAY GAME**. In the game, H shows the shortcuts, F1 brings the launcher back and Ctrl+Q quits.
 
 Leave the .iso where it is afterwards, because the game reads from it. If you move it, just load it again.
 
 # 📖 TUTORIAL: HD Texture Pack
 
-1. Download all three parts of the HD Texture Pack from the Releases page (part 1 of 3, 2 of 3 and 3 of 3).
+1. Download all three parts of the HD Texture Pack from the [v1.0 page](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/releases/tag/v1.0) (part 1 of 3, 2 of 3 and 3 of 3).
 2. Unzip each part into the folder that has `EnterTheMatrix.exe` in it. Say yes if Windows asks to merge folders. The textures end up in `textures\replacement`.
-3. In the launcher, open **MODS** and turn HD textures on.
-4. Play.
+3. Optional: download HD Pack Fix 1 from the [v1.0.1 page](https://github.com/TheRealAfsan/Enter-the-Matrix-Remastered/releases/tag/v1.0.1) and unzip it into the same folder. Say yes to replacing files.
+4. In the launcher, open **MODS** and check that HD textures is on.
+5. Play.
 
 ---
 
